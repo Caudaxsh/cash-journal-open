@@ -237,9 +237,10 @@ svg .dc1{fill:var(--muted);font-size:11px} svg .dc2{fill:var(--ink);font-size:15
 .lg{border:0;background:var(--sunk);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;color:var(--ink2);display:inline-flex;align-items:center;gap:6px}
 .lg i{width:9px;height:9px;border-radius:50%}
 .lg.off{opacity:.38;text-decoration:line-through}
-.tip{position:absolute;top:36px;z-index:5;display:none;pointer-events:none;background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:8px 10px;font-size:12px;box-shadow:0 12px 24px -12px rgba(0,0,0,.4);min-width:150px;max-width:86%}
+.tip{position:absolute;top:36px;z-index:5;display:none;pointer-events:none;background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:8px 10px;font-size:12px;box-shadow:0 12px 24px -12px rgba(0,0,0,.4);min-width:150px;width:max-content;max-width:none}
 .tip b{display:block;margin-bottom:2px;color:var(--ink)}
 .tip div{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.tip div span,.tip b{white-space:nowrap}
 .tip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
 .tip p{margin:4px 0 0;color:var(--ink2)}
 

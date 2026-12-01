@@ -348,36 +348,57 @@ export function barChart(host, o) {
 // ------------------------------------------------------------------ 甜甜圈 (資產配置)
 /** 可點選的圓盤 (首頁持倉比例): 畫風跟著圖表風格 (水墨 / 科技 / 簡約), 色塊上寫代號與百分比。
  *  items: [{key,name,value,color}]; sel: 被選的 key (突出, 其他變淡) */
-export function donutPick(items, { sel = null, top = "", bottom = "", size = 320 } = {}) {
+export function donutPick(items, { sel = null, top = "", bottom = "" } = {}) {
   items = items.filter(i => i.value > 0);
-  const tot = items.reduce((a, b) => a + b.value, 0) || 1, c = size / 2, R = c - 36, thick = STYLE === "tech" ? 30 : 46, r = R - thick, mid = (R + r) / 2, id = "dp" + (++sid);
-  const P = (a, rad, dx = 0, dy = 0) => [(c + dx + rad * Math.cos(a)).toFixed(2), (c + dy + rad * Math.sin(a)).toFixed(2)];
-  const Q = (a, rad, dx, dy) => P(a, rad, dx, dy).join(" ");
+  // 畫布比圓盤寬: 左右各留一欄給「放不進色塊」的小比例標籤, 標籤用引線連回色塊, 且一定在畫布之內
+  const W = 360, H = 340, c = W / 2, cy = 172, R = 112, thick = STYLE === "tech" ? 32 : 44, r = R - thick, mid = (R + r) / 2, id = "dp" + (++sid);
+  const P = (a, rad, dx = 0, dy = 0) => [(c + dx + rad * Math.cos(a)), (cy + dy + rad * Math.sin(a))];
+  const Q = (a, rad, dx, dy) => P(a, rad, dx, dy).map(v => v.toFixed(2)).join(" ");
   const lum = col => { const t = document.createElement("span"); t.style.color = col; document.body.appendChild(t); const m = getComputedStyle(t).color.match(/[\d.]+/g) || [0, 0, 0]; t.remove(); return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255 };
-  let svg = `<svg viewBox="0 0 ${size} ${size}" class="allocsvg st-${STYLE}" role="img" aria-label="持倉比例"><defs>
-    <filter id="${id}k" filterUnits="userSpaceOnUse" x="0" y="0" width="${size}" height="${size}"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
-    <filter id="${id}g" filterUnits="userSpaceOnUse" x="0" y="0" width="${size}" height="${size}"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
-  if (STYLE === "ink") svg += `<circle cx="${c}" cy="${c}" r="${R + 6}" fill="none" style="stroke:var(--line2)" stroke-width=".9" stroke-dasharray="1.2 6" stroke-linecap="round"/>`;
-  if (STYLE === "tech") for (let k = 0; k < 72; k++) { const a = k / 72 * 2 * Math.PI; svg += `<line x1="${(c + (R + 7) * Math.cos(a)).toFixed(1)}" y1="${(c + (R + 7) * Math.sin(a)).toFixed(1)}" x2="${(c + (R + (k % 6 ? 3 : 0)) * Math.cos(a)).toFixed(1)}" y2="${(c + (R + (k % 6 ? 3 : 0)) * Math.sin(a)).toFixed(1)}" style="stroke:var(--line2)" stroke-width="1"/>` }
+  const tw = str => [...str].reduce((a, ch) => a + (ch.charCodeAt(0) > 255 ? 14 : 9.6), 0);   // 標籤文字寬度估計
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="allocsvg st-${STYLE}" role="img" aria-label="持倉比例"><defs>
+    <filter id="${id}k" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="${id}g" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  if (STYLE === "ink") svg += `<circle cx="${c}" cy="${cy}" r="${R + 6}" fill="none" style="stroke:var(--line2)" stroke-width=".9" stroke-dasharray="1.2 6" stroke-linecap="round"/>`;
+  if (STYLE === "tech") for (let k = 0; k < 72; k++) { const a = k / 72 * 2 * Math.PI, l = k % 6 ? 3 : 0; svg += `<line x1="${(c + (R + 7) * Math.cos(a)).toFixed(1)}" y1="${(cy + (R + 7) * Math.sin(a)).toFixed(1)}" x2="${(c + (R + l) * Math.cos(a)).toFixed(1)}" y2="${(cy + (R + l) * Math.sin(a)).toFixed(1)}" style="stroke:var(--line2)" stroke-width="1"/>` }
   const fx = STYLE === "ink" ? ` filter="url(#${id}k)"` : STYLE === "tech" ? ` filter="url(#${id}g)"` : "";
   const gap = items.length > 1 ? (STYLE === "tech" ? .05 : .028) : 0;
   let a0 = -Math.PI / 2, paths = "", lab = "";
+  const outs = [];   // 放不進色塊的標籤, 之後統一排版
   for (const it of items) {
-    const f = it.value / tot, a1 = a0 + f * 2 * Math.PI, am = (a0 + a1) / 2, big = f > .5 ? 1 : 0, on = sel === it.key;
+    const f = it.value / tot(items), a1 = a0 + f * 2 * Math.PI, am = (a0 + a1) / 2, big = f > .5 ? 1 : 0, on = sel === it.key;
     const dx = on ? 8 * Math.cos(am) : 0, dy = on ? 8 * Math.sin(am) : 0, rr = on ? R + 5 : R, rin = on ? r - 2 : r;
     const d = items.length === 1
       ? `M${Q(0, rr, 0, 0)}A${rr} ${rr} 0 1 1 ${Q(Math.PI, rr, 0, 0)}A${rr} ${rr} 0 1 1 ${Q(0, rr, 0, 0)}ZM${Q(0, rin, 0, 0)}A${rin} ${rin} 0 1 0 ${Q(Math.PI, rin, 0, 0)}A${rin} ${rin} 0 1 0 ${Q(0, rin, 0, 0)}Z`
       : `M${Q(a0 + gap, rr, dx, dy)}A${rr} ${rr} 0 ${big} 1 ${Q(a1 - gap, rr, dx, dy)}L${Q(a1 - gap, rin, dx, dy)}A${rin} ${rin} 0 ${big} 0 ${Q(a0 + gap, rin, dx, dy)}Z`;
     const dim = sel && !on;
     paths += `<path d="${d}" fill-rule="evenodd" data-k="${it.key}" class="seg-p${dim ? " dim" : ""}${on ? " on" : ""}" style="fill:${it.color}"${STYLE === "ink" ? ' fill-opacity=".92"' : ""}${fx} tabindex="0" role="button" aria-label="${it.name} ${(f * 100).toFixed(1)}%"/>`;
-    const pc = (f * 100).toFixed(f < .1 ? 1 : 0) + "%", dark = lum(it.color) > .62, cls = `alab${dim ? " dim" : ""}${dark ? " ondark" : ""}`;
-    if (f >= .055) { const [x, y] = P(am, mid, dx, dy); lab += `<text class="${cls}" x="${x}" y="${(+y - 1).toFixed(2)}" text-anchor="middle"><tspan class="alt" x="${x}">${it.name}</tspan><tspan x="${x}" dy="13" class="alp">${pc}</tspan></text>`; }
-    else { const [x, y] = P(am, R + 16, dx, dy); lab += `<text class="alab out${dim ? " dim" : ""}" x="${x}" y="${(+y + 4).toFixed(2)}" text-anchor="${Math.cos(am) >= 0 ? "start" : "end"}"><tspan class="alt">${it.name}</tspan> <tspan class="alp">${pc}</tspan></text>`; }
+    const pc = (f * 100).toFixed(f < .1 ? 1 : 0) + "%", need = Math.max(tw(it.name) * 1.05, pc.length * 7.2) + 8;
+    const chord = 2 * mid * Math.sin(Math.min(f * Math.PI, Math.PI / 2));
+    if (f >= .06 && chord >= need) {   // 放得進色塊: 直接寫在色塊中間 (依底色深淺換字色)
+      const dark = lum(it.color) > .62, [x, y] = P(am, mid, dx, dy).map(v => +v.toFixed(2));
+      lab += `<text class="alab${dim ? " dim" : ""}${dark ? " ondark" : ""}" x="${x}" y="${(y - 1).toFixed(2)}" text-anchor="middle"><tspan class="alt" x="${x}">${it.name}</tspan><tspan x="${x}" dy="13" class="alp">${pc}</tspan></text>`;
+    } else outs.push({ it, pc, am, dx, dy, dim, side: Math.cos(am) >= 0 ? 1 : -1 });
     a0 = a1;
   }
-  svg += paths + lab + `<text x="${c}" y="${c - 4}" text-anchor="middle" class="dc1">${top}</text><text x="${c}" y="${c + 20}" text-anchor="middle" class="dc2">${bottom}</text></svg>`;
+  // 放不進去的標籤: 左右兩欄、由上而下排開 (不重疊、不超出畫布), 用細引線連到各自的色塊
+  const LH = 28, YMIN = 18, YMAX = H - 18;
+  for (const side of [1, -1]) {
+    const col = outs.filter(o => o.side === side).sort((x, y) => P(x.am, R + 10)[1] - P(y.am, R + 10)[1]);
+    col.forEach(o => { o.y = Math.min(YMAX, Math.max(YMIN, P(o.am, R + 14, o.dx, o.dy)[1])) });
+    for (let i = 1; i < col.length; i++) col[i].y = Math.max(col[i].y, col[i - 1].y + LH);
+    for (let i = col.length - 1; i >= 0; i--) { const lim = i === col.length - 1 ? YMAX : col[i + 1].y - LH; if (col[i].y > lim) col[i].y = lim }
+    for (let i = 0; i < col.length; i++) if (col[i].y < YMIN) col[i].y = YMIN + i * LH;   // 極端情況: 全部貼上緣依序排
+    for (const o of col) {
+      const [x0, y0] = P(o.am, R + 3, o.dx, o.dy), xe = c + side * (R + 14), tx = xe + side * 4;
+      lab += `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)}L${xe.toFixed(1)} ${o.y.toFixed(1)}" class="aleader${o.dim ? " dim" : ""}" fill="none"/>`
+        + `<text class="alab out${o.dim ? " dim" : ""}" x="${tx.toFixed(1)}" y="${(o.y - 2).toFixed(1)}" text-anchor="${side > 0 ? "start" : "end"}"><tspan class="alt" x="${tx.toFixed(1)}">${o.it.name}</tspan><tspan x="${tx.toFixed(1)}" dy="12" class="alp">${o.pc}</tspan></text>`;
+    }
+  }
+  svg += paths + lab + `<text x="${c}" y="${cy - 4}" text-anchor="middle" class="dc1">${top}</text><text x="${c}" y="${cy + 20}" text-anchor="middle" class="dc2">${bottom}</text></svg>`;
   return svg;
 }
+const tot = items => items.reduce((a, b) => a + b.value, 0) || 1;
 
 export function donut(items, centerTop, centerBottom, size = 168) {
   items = items.filter(i => i.value > 0);

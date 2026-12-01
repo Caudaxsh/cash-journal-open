@@ -44,7 +44,7 @@ a{color:var(--accent)}
   <ol>
     <li>打開 <a href="https://dash.cloudflare.com" target="_blank" rel="noopener">dash.cloudflare.com</a> 並登入。手機上先點左上角選單 ☰。</li>
     <li>點 <b class="k">Workers &amp; Pages</b> (或 <b class="k">Compute</b> 底下的 Workers &amp; Pages)。</li>
-    <li>點你的 Worker 名稱 (例如 <b class="k">hidden-disk-a70</b>)。沒有的話按 <b class="k">Create</b> → <b class="k">Start with Hello World!</b> → <b class="k">Deploy</b> 建一個。</li>
+    <li>點你的 Worker 名稱 (例如 <b class="k">hidden-disk-a709</b>)。沒有的話按 <b class="k">Create</b> → <b class="k">Start with Hello World!</b> → <b class="k">Deploy</b> 建一個。</li>
     <li>右上角按 <b class="k">Edit code</b> (圖示是 <b class="k">&lt;/&gt;</b>)。手機上如果看不到, 把手機橫放, 或用 Safari 的「大小」選單選 <b class="k">要求桌面版網站</b>。</li>
     <li>在左邊的程式碼區: 全選 → 刪掉 → 貼上剛剛複製的程式碼。</li>
     <li>按右上角 <b class="k">Deploy</b>。</li>
@@ -58,7 +58,7 @@ a{color:var(--accent)}
 const $ = s => document.querySelector(s);
 let saved = "";
 try { saved = localStorage.getItem("pf-worker-test") || "" } catch (e) {}
-$("#url").value = saved || "https://hidden-disk-a70.cash107527.workers.dev";
+$("#url").value = saved || "https://hidden-disk-a709.cash107527.workers.dev";
 fetch("worker/worker.js", { cache: "no-store" }).then(r => r.text()).then(t => { $("#code").value = t }).catch(() => { $("#code").value = "讀不到程式碼, 請重新整理" });
 $("#copy").onclick = async () => {
   const t = $("#code").value;

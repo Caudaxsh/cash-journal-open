@@ -54,9 +54,11 @@ export async function loadAll() {
     meta: Object.assign({ changes: 0, lastBackup: null, priceFetchedAt: null, priceWarnings: [] }, out.meta || {}),
     logos: out.logos || {},          // 你自己挑的標誌 (從相簿)
     logoCache: out.logoCache || {},  // 自動抓到的標誌 (離線也能顯示)
-    settings: Object.assign({ cur: "USD", mask: "1", ud: "us", theme: "light", chart: "ink", logos: "1", worker: "https://hidden-disk-a70.cash107527.workers.dev", range: "ALL" }, out.settings || {})
+    settings: Object.assign({ cur: "USD", mask: "1", ud: "us", theme: "light", chart: "ink", logos: "1", worker: "https://hidden-disk-a709.cash107527.workers.dev", range: "ALL" }, out.settings || {})
   };
   // 預設改為淺色: 舊資料裡的「自動」一次性改成「淺色」 (之後想用深色可在設定自行選)
+  // 早期預設網址少打了一個字 (a70 -> a709): 如果存的還是舊的錯誤網址, 自動改成正確的
+  if (/\/\/hidden-disk-a70\.cash107527\.workers\.dev\/?$/.test(R.settings.worker || "")) R.settings.worker = "https://hidden-disk-a709.cash107527.workers.dev";
   if (!R.settings.themeV) { if (R.settings.theme === "auto") R.settings.theme = "light"; R.settings.themeV = 1 }
   return R;
 }

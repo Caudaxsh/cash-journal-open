@@ -1,0 +1,38 @@
+# 每個交易日自動抓收盤價, 存成 data/prices.json, App 直接讀這個檔 (不需要 Cloudflare)。
+name: Update prices
+
+on:
+  schedule:
+    - cron: "40 22 * * 1-5"   # 美股收盤後
+    - cron: "20 7 * * 2-6"    # 台股收盤後 / 補抓
+  workflow_dispatch:
+  push:
+    paths:
+      - "data/tickers.txt"
+      - "scripts/fetch_prices.mjs"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prices
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/fetch_prices.mjs
+      - name: Commit prices
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/prices.json
+          if git diff --cached --quiet; then echo "沒有變更"; exit 0; fi
+          git commit -m "chore: update prices $(date -u +%F)"
+          git pull --rebase -q origin main || true
+          git push origin HEAD:main

@@ -3,7 +3,7 @@
 // 純函式, 不碰網路與儲存, 方便和 Python 版逐項比對。
 import { reconcile } from "./manual.js";
 
-export const BENCH = { SPY: "標普500 (SPY)", "BRK-B": "柏克夏 (BRK-B)", QQQ: "納斯達克100 (QQQ)", "0050.TW": "台灣50 (0050)" };
+export const BENCH = { VOO: "標普500 (VOO)", "BRK-B": "柏克夏 (BRK-B)", QQQ: "納斯達克100 (QQQ)", "0050.TW": "台灣50 (0050)" };
 export const TWD_BENCH = new Set(["0050.TW"]);
 export const FX = "TWD=X";
 export const LOOKBACK_DAYS = 150;
@@ -166,7 +166,7 @@ export function compute({ statements, book, prices, today, generated, priceWarni
   }
 
   // ---- 日曆與價格序列
-  const dates = px.SPY.d.filter(d => d >= firstDate);
+  const dates = px.VOO.d.filter(d => d >= firstDate);
   const n = dates.length;
   const dayIdx = d => Math.min(bisectLeft(dates, d), n - 1);
   const series = (sym, key) => {
@@ -226,7 +226,7 @@ export function compute({ statements, book, prices, today, generated, priceWarni
   const lastD = dates[n - 1];
   const pack = (name, retS, idxS, endValue, flowsX) => {
     const [dd, ddser] = maxDD(idxS);
-    const [bt, cr] = betaCorr(retS.slice(1), bret.SPY.slice(1));
+    const [bt, cr] = betaCorr(retS.slice(1), bret.VOO.slice(1));
     return { name, twr: idxS[idxS.length - 1] / 100 - 1, vol: volOf(retS.slice(1)), mdd: dd, beta: bt, corr: cr, end_value: endValue, xirr: xirr(flowsX), dd: ddser };
   };
   const cf = []; for (let i = 0; i < n; i++) if (Math.abs(flow[i]) > 1e-9) cf.push([dates[i], -flow[i]]);
@@ -285,7 +285,7 @@ export function compute({ statements, book, prices, today, generated, priceWarni
     for (const b of Object.keys(BENCH)) rec.b[b] = benchAdj[b][n - 1] / benchAdj[b][di] - 1;
     for (const h of [30, 90, 180]) {
       const t = addDays(e.date, h);
-      if (t <= lastD) { const j = dayIdx(t); rec.fwd[String(h)] = { sym: a[j] / a[di] - 1, SPY: benchAdj.SPY[j] / benchAdj.SPY[di] - 1 } }
+      if (t <= lastD) { const j = dayIdx(t); rec.fwd[String(h)] = { sym: a[j] / a[di] - 1, VOO: benchAdj.VOO[j] / benchAdj.VOO[di] - 1 } }
     }
     const ds = px[sy].d, k = bisectLeft(ds, e.date);
     const win = px[sy].c.slice(Math.max(0, k - 60), k);

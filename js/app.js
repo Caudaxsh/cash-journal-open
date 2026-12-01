@@ -157,9 +157,9 @@ const pctAxis = v => v === 0 ? "0%" : (v > 0 ? "+" : "−") + Math.abs(v).toFixe
 const moneyAxis = v => mk() ? "" : set().cur === "TWD" ? (Math.abs(v * S.D.fx) >= 1e6 ? (v * S.D.fx / 1e6).toFixed(1) + "M" : Math.round(v * S.D.fx / 1e3) + "k") : (Math.abs(v) >= 1e3 ? "$" + (v / 1e3).toFixed(v % 1000 ? 1 : 0) + "k" : "$" + Math.round(v));
 const shortDate = d => d ? (+d.slice(5, 7)) + "/" + (+d.slice(8, 10)) : "—";
 
-const BCOL = { SPY: "var(--c-spy)", "BRK-B": "var(--c-brk)", QQQ: "var(--c-qqq)", "0050.TW": "var(--c-0050)" };
-const BNAME = { SPY: "標普500", "BRK-B": "柏克夏", QQQ: "納指100", "0050.TW": "台灣50" };
-const BLABEL = { SPY: "SPY", "BRK-B": "BRK-B", QQQ: "QQQ", "0050.TW": "0050" };
+const BCOL = { VOO: "var(--c-spy)", "BRK-B": "var(--c-brk)", QQQ: "var(--c-qqq)", "0050.TW": "var(--c-0050)" };
+const BNAME = { VOO: "標普500", "BRK-B": "柏克夏", QQQ: "納指100", "0050.TW": "台灣50" };
+const BLABEL = { VOO: "VOO", "BRK-B": "BRK-B", QQQ: "QQQ", "0050.TW": "0050" };
 
 // 依目前 D 算出的常用值
 let X = null;
@@ -378,13 +378,13 @@ function viewError(v) {
 
 // ------------------------------------------------------------------ 總覽
 function insights() {
-  const { M, active, VAL } = X, me = M.me, spy = M.SPY, brk = M["BRK-B"], t50 = M["0050.TW"], eqm = M.equity;
+  const { M, active, VAL } = X, me = M.me, spy = M.VOO, brk = M["BRK-B"], t50 = M["0050.TW"], eqm = M.equity;
   const ins = [];
   ins.push(`帳戶時間加權報酬 <b>${pct(me.twr)}</b>,${me.twr >= spy.twr ? "領先" : "落後"}標普500 <b>${ppa(me.twr - spy.twr)}</b>、${me.twr >= t50.twr ? "領先" : "落後"}0050 <b>${ppa(me.twr - t50.twr)}</b>。`);
   ins.push(`期間平均有 <b>${(X.avgCashW * 100).toFixed(0)}%</b> 閒置現金(目前 ${(X.D.cash[X.last] / VAL * 100).toFixed(0)}%)。${eqm.twr > me.twr ? "現金拖累整體報酬約 " + ppa(eqm.twr - me.twr) + "。" : ""}`);
-  ins.push(`若每次入金都當天買 SPY,現在會是 <b>${money(spy.end_value)}</b>(實際 ${money(VAL)});買 0050 會是 <b>${money(t50.end_value)}</b>;買 BRK-B 會是 ${money(brk.end_value)}。`);
-  const sorted = active.slice().sort((a, b) => b.vs.SPY - a.vs.SPY);
-  if (sorted.length > 1) ins.push(`同日同金額改買 SPY 對照:<b>${sorted[0].sym}</b> 贏最多 (${money(sorted[0].vs.SPY)}),<b>${sorted[sorted.length - 1].sym}</b> ${sorted[sorted.length - 1].vs.SPY < 0 ? "落後最多" : "贏最少"} (${money(sorted[sorted.length - 1].vs.SPY)})。`);
+  ins.push(`若每次入金都當天買 VOO,現在會是 <b>${money(spy.end_value)}</b>(實際 ${money(VAL)});買 0050 會是 <b>${money(t50.end_value)}</b>;買 BRK-B 會是 ${money(brk.end_value)}。`);
+  const sorted = active.slice().sort((a, b) => b.vs.VOO - a.vs.VOO);
+  if (sorted.length > 1) ins.push(`同日同金額改買 VOO 對照:<b>${sorted[0].sym}</b> 贏最多 (${money(sorted[0].vs.VOO)}),<b>${sorted[sorted.length - 1].sym}</b> ${sorted[sorted.length - 1].vs.VOO < 0 ? "落後最多" : "贏最少"} (${money(sorted[sorted.length - 1].vs.VOO)})。`);
   return ins;
 }
 function banners() {
@@ -413,9 +413,9 @@ function viewHome(v) {
     ${rangeChips()}<div id="hc"></div></div>
   <div class="grid2" style="margin-bottom:14px">
     <div class="stat"><small>累計入金</small><b>${money(INV)}</b><span>${D.wires.length} 筆電匯</span></div>
-    <div class="stat"><small>年化報酬 XIRR</small><b>${me.xirr == null ? "—" : pct(me.xirr, 1)}</b><span>SPY ${M.SPY.xirr == null ? "—" : pct(M.SPY.xirr, 1)}</span></div>
+    <div class="stat"><small>年化報酬 XIRR</small><b>${me.xirr == null ? "—" : pct(me.xirr, 1)}</b><span>VOO ${M.VOO.xirr == null ? "—" : pct(M.VOO.xirr, 1)}</span></div>
     <div class="stat"><small>現金</small><b>${money(cashV)}</b><span>占 ${(cashV / VAL * 100).toFixed(0)}%</span></div>
-    <div class="stat"><small>最大回檔</small><b>${pct(me.mdd, 1)}</b><span>標普 ${pct(M.SPY.mdd, 1)}</span></div></div>
+    <div class="stat"><small>最大回檔</small><b>${pct(me.mdd, 1)}</b><span>標普 ${pct(M.VOO.mdd, 1)}</span></div></div>
   <div class="card">${CH("pie", "持倉比例", "sage")}
     <div class="allochead"><div class="seg sm" id="allocmode"><button data-m="cost">本金成本</button><button data-m="mv">市價</button></div>
       <label class="inccash"><input type="checkbox" id="inccash" ${set().incCash !== "0" ? "checked" : ""}> 含現金</label></div>
@@ -424,7 +424,7 @@ function viewHome(v) {
     <div class="list">${active.map(h => holdRow(h)).join("")}</div></div>
   <div class="card">${CH("scale", "和指數比", "gold", `<button class="more" data-go="analysis/returns">看圖表</button>`)}
     <p class="sub">時間加權報酬 (TWR),排除入金時點的影響。全部期間。</p>${cmp}
-    <p class="sub" style="margin:8px 0 0">${me.twr >= M.SPY.twr ? "領先" : "落後"}標普500 <b style="color:var(--ink)">${ppa(me.twr - M.SPY.twr)}</b></p></div>
+    <p class="sub" style="margin:8px 0 0">${me.twr >= M.VOO.twr ? "領先" : "落後"}標普500 <b style="color:var(--ink)">${ppa(me.twr - M.VOO.twr)}</b></p></div>
   <div class="card">${CH("bulb", "重點觀察", "gold")}<ul class="ins">${insights().map(i => `<li>${i}</li>`).join("")}</ul></div>`;
   drawAlloc();
   $$("#allocmode button").forEach(b => b.onclick = () => { S.ui.allocMode = b.dataset.m; S.ui.allocSel = null; drawAlloc() });
@@ -639,14 +639,14 @@ function anYearly(v) {
       <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums">${B.map(b => `<span>${BLABEL[b]} ${pct(y[b], 1)}</span>`).join("")}</div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)"><span>${y.partial ? "目前" : "年底"} ${money(y.end_value, 0)}</span><span>入金 ${money(y.flow, 0)}</span><span>股息利息 ${money(y.income)}</span></div></div>`).join("")}</div>
   <div class="card">${CH("chart", "每月報酬", "sage")}<div id="c5"></div>
-    <div class="list" style="margin-top:6px">${shownM.map(m => `<div class="li" style="min-height:48px"><span class="main"><span class="t">${m.month.replace("-", " 年 ")} 月</span><span class="s">標普 ${pct(m.SPY, 1)}${m.flow ? " · 入金 " + money(m.flow, 0) : ""}</span></span><span class="r"><b class="${m.me >= 0 ? "up" : "dn"}">${pct(m.me, 1)}</b><small style="color:var(--muted)">${m.me - m.SPY >= 0 ? "+" : "−"}${ppa(m.me - m.SPY)}</small></span></div>`).join("")}</div>
+    <div class="list" style="margin-top:6px">${shownM.map(m => `<div class="li" style="min-height:48px"><span class="main"><span class="t">${m.month.replace("-", " 年 ")} 月</span><span class="s">標普 ${pct(m.VOO, 1)}${m.flow ? " · 入金 " + money(m.flow, 0) : ""}</span></span><span class="r"><b class="${m.me >= 0 ? "up" : "dn"}">${pct(m.me, 1)}</b><small style="color:var(--muted)">${m.me - m.VOO >= 0 ? "+" : "−"}${ppa(m.me - m.VOO)}</small></span></div>`).join("")}</div>
     ${mo.length > 12 ? `<button class="btn ghost sm" id="moreM" style="margin-top:8px">${S.ui.allMonths ? "只看最近 12 個月" : `顯示全部 ${mo.length} 個月`}</button>` : ""}</div>
   <div class="card">${CH("coins", "股息與利息", "sage")}<p class="sub">累計淨收入 ${usd(netDiv)},預扣稅 ${usd(it.wh)} (${(it.wh / Math.max(1e-9, it.div + it.int) * 100).toFixed(0)}%)。</p>
     <div class="list">${D.income.slice(-12).reverse().map(m => `<div class="kv2"><span>${m.month}</span><span>${usd(m.div + m.int - m.wh)} <small style="color:var(--muted);font-weight:500">稅 ${usd(m.wh)}</small></span></div>`).join("")}</div></div>
   <div class="card">${CH("wallet", "入金紀錄", "gold")}${D.wires.slice().reverse().map(w => `<div class="kv2"><span>${w.date}</span><span>${usd(w.amount)}</span></div>`).join("")}</div>`;
   const ser = arr => [{ key: "me", name: "我", color: "var(--c-me)", vals: arr.map(m => m.me) }, ...B.map(b => ({ key: b, name: BNAME[b], color: BCOL[b], vals: arr.map(m => m[b]) }))];
   barChart($("#c8"), { id: "c8", title: "年度報酬", cats: yrs.map(y => y.year), yFmt: v => (v * 100).toFixed(0) + "%", tipFmt: v => pct(v), height: 180, series: ser(yrs) });
-  barChart($("#c5"), { id: "c5", title: "每月報酬", cats: mo.map(m => m.month), catFmt: c => (+c.slice(5)) + "月", yFmt: v => (v * 100).toFixed(0) + "%", tipFmt: v => pct(v), height: 180, series: ser(mo).filter(s => ["me", "SPY"].includes(s.key)) });
+  barChart($("#c5"), { id: "c5", title: "每月報酬", cats: mo.map(m => m.month), catFmt: c => (+c.slice(5)) + "月", yFmt: v => (v * 100).toFixed(0) + "%", tipFmt: v => pct(v), height: 180, series: ser(mo).filter(s => ["me", "VOO"].includes(s.key)) });
   const mm = $("#moreM"); if (mm) mm.onclick = () => { S.ui.allMonths = !S.ui.allMonths; render() };
 }
 function anRisk(v) {
@@ -693,18 +693,18 @@ function viewJournal(v, sub) {
 function jTrades(v) {
   const { D, HC } = X, J = S.data.journal;
   const trades = D.trades.slice().sort((a, b) => b.date.localeCompare(a.date)), buys = trades.filter(t => t.side === "buy"), sells = trades.filter(t => t.side === "sell");
-  const ranks = buys.map(t => t.rank60).filter(x => x != null), f90 = buys.filter(t => t.fwd["90"]), beat = buys.filter(t => t.ret != null && t.ret > t.b.SPY);
+  const ranks = buys.map(t => t.rank60).filter(x => x != null), f90 = buys.filter(t => t.fwd["90"]), beat = buys.filter(t => t.ret != null && t.ret > t.b.VOO);
   const shown = S.ui.allTrades ? trades : trades.slice(0, 30);
   v.innerHTML = `<div class="grid2" style="margin-bottom:14px">
     <div class="stat"><small>平均買入位置</small><b>${ranks.length ? (sum(ranks) / ranks.length * 100).toFixed(0) + "%" : "—"}</b><span>近 60 日區間,越高越像追高</span></div>
-    <div class="stat"><small>買後至今贏 SPY</small><b>${buys.length ? (beat.length / buys.length * 100).toFixed(0) + "%" : "—"}</b><span>${beat.length} / ${buys.length} 筆</span></div>
-    <div class="stat"><small>買後 90 天贏 SPY</small><b>${f90.length ? (f90.filter(t => t.fwd["90"].sym > t.fwd["90"].SPY).length / f90.length * 100).toFixed(0) + "%" : "—"}</b><span>${f90.length} 筆已滿 90 天</span></div>
+    <div class="stat"><small>買後至今贏 VOO</small><b>${buys.length ? (beat.length / buys.length * 100).toFixed(0) + "%" : "—"}</b><span>${beat.length} / ${buys.length} 筆</span></div>
+    <div class="stat"><small>買後 90 天贏 VOO</small><b>${f90.length ? (f90.filter(t => t.fwd["90"].sym > t.fwd["90"].VOO).length / f90.length * 100).toFixed(0) + "%" : "—"}</b><span>${f90.length} 筆已滿 90 天</span></div>
     <div class="stat"><small>賣出後又上漲</small><b>${sells.length ? (sells.filter(t => t.ret > 0).length / sells.length * 100).toFixed(0) + "%" : "—"}</b><span>越高代表越常賣太早</span></div></div>
   <div class="card">${CH("book", "每一筆買賣", "slate")}<p class="sub">「至今」買進 = 買後報酬;賣出 = 賣出後股價變化 (▲ 代表賣早了)。標籤和筆記會自動存起來。</p>
-    ${shown.map(t => { const k = tkey(t), rel = t.ret == null ? null : t.ret - t.b.SPY, f9 = t.fwd["90"]; return `<div class="trade" data-k="${esc(k)}">
+    ${shown.map(t => { const k = tkey(t), rel = t.ret == null ? null : t.ret - t.b.VOO, f9 = t.fwd["90"]; return `<div class="trade" data-k="${esc(k)}">
       <div class="h"><span class="dot" style="width:9px;height:9px;border-radius:50%;background:${HC[t.sym]}"></span><b>${esc(t.sym)}</b>${typeTag(t.side)}${t.src === "manual" ? '<span class="tag man">手動</span>' : ""}<span class="amt">${usd(t.amount)}</span></div>
       <div class="m"><span>${t.date}</span><span>${num(t.qty)} 股 @ ${usd(t.price)}</span>${t.side === "buy" && t.rank60 != null ? `<span>買入位置 ${(t.rank60 * 100).toFixed(0)}%</span>` : ""}</div>
-      <div class="m"><span>至今 ${t.ret == null ? "—" : pl(t.ret, pct(t.ret, 1))}</span><span>同期標普 ${pct(t.b.SPY, 1)}</span>${rel == null ? "" : `<span>差 ${pl(rel, ppa(rel))}</span>`}${f9 ? `<span>90天 ${pct(f9.sym, 1)} vs ${pct(f9.SPY, 1)}</span>` : ""}</div>
+      <div class="m"><span>至今 ${t.ret == null ? "—" : pl(t.ret, pct(t.ret, 1))}</span><span>同期標普 ${pct(t.b.VOO, 1)}</span>${rel == null ? "" : `<span>差 ${pl(rel, ppa(rel))}</span>`}${f9 ? `<span>90天 ${pct(f9.sym, 1)} vs ${pct(f9.VOO, 1)}</span>` : ""}</div>
       <div class="tagrow">${TAGS.map(x => `<button class="${J.tags[k] === x ? "on" : ""}" data-tag="${x}">${x}</button>`).join("")}</div>
       <input class="nt" value="${esc(J.notes[k] || "")}" placeholder="當時為什麼這樣做?" aria-label="筆記"></div>` }).join("")}
     ${trades.length > 30 ? `<button class="btn ghost sm" id="moreT" style="margin-top:10px">${S.ui.allTrades ? "只看最近 30 筆" : `顯示全部 ${trades.length} 筆`}</button>` : ""}</div>`;
@@ -719,7 +719,7 @@ function jRules(v) {
   const J = S.data.journal;
   v.innerHTML = `<div class="card">${CH("flag", "我的投資原則", "terra")}<p class="sub">從錯誤歸納出的規則,例如「單一個股不超過 15%」。</p><textarea class="full" id="rules" placeholder="1. …" aria-label="投資原則">${esc(J.rules)}</textarea></div>
   <div class="card">${CH("calendar", "年度檢討", "gold")}<p class="sub">每年底寫一段:做對了什麼、錯在哪、明年的規則。</p>
-    ${X.D.yearly.slice().reverse().map(y => `<label class="field"><span>${y.year}${y.partial ? " (進行中)" : ""} · 我 ${pct(y.me, 1)} / 標普 ${pct(y.SPY, 1)}</span><textarea class="full" data-yr="${y.year}" aria-label="${y.year} 年度檢討">${esc(J.years[y.year] || "")}</textarea></label>`).join("")}</div>`;
+    ${X.D.yearly.slice().reverse().map(y => `<label class="field"><span>${y.year}${y.partial ? " (進行中)" : ""} · 我 ${pct(y.me, 1)} / 標普 ${pct(y.VOO, 1)}</span><textarea class="full" data-yr="${y.year}" aria-label="${y.year} 年度檢討">${esc(J.years[y.year] || "")}</textarea></label>`).join("")}</div>`;
   $("#rules").oninput = e => { J.rules = e.target.value; saveJournalSoon() };
   $$("[data-yr]", v).forEach(t => t.oninput = () => { J.years[t.dataset.yr] = t.value; saveJournalSoon() });
 }
@@ -980,7 +980,7 @@ async function viewSettings(v) {
       <li><b>資料</b>: 買賣、電匯、股息、利息、預扣稅取自月報;股價為 Yahoo Finance 每日收盤價,股票分割自動調整。</li>
       <li><b>最新月報之後</b>的交易來自你的手動紀錄;月報出來後以月報為準,除非你在對帳時選擇保留自己的版本。</li>
       <li><b>TWR</b> 排除入金時點,適合和指數比較;<b>XIRR</b> 考慮入金時點,是你實際賺到的年化報酬。</li>
-      <li><b>標普500</b> SPY、<b>柏克夏</b> BRK-B、<b>納指100</b> QQQ 皆用還原股價;<b>0050</b> 用 0050.TW 還原股價並按每日匯率換算成美元。</li>
+      <li><b>標普500</b> VOO、<b>柏克夏</b> BRK-B、<b>納指100</b> QQQ 皆用還原股價;<b>0050</b> 用 0050.TW 還原股價並按每日匯率換算成美元。</li>
       <li>成本採平均成本法,和報稅用的 1099-B 方法可能不同。</li></ul></details></div>
   <div class="card"><button class="btn danger" id="wipe">${svg("trash")}清除這支手機上的所有資料</button></div>
   <p class="sub" style="text-align:center">投資日誌 v${APP_VERSION}</p>`;

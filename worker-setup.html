@@ -58,6 +58,7 @@ a{color:var(--accent)}
 const $ = s => document.querySelector(s);
 let saved = "";
 try { saved = localStorage.getItem("pf-worker-test") || "" } catch (e) {}
+if (/hidden-disk-a70\.cash107527/.test(saved)) saved = "";   // 之前存下的錯誤網址 (少一個 9) 不要再用
 $("#url").value = saved || "https://hidden-disk-a709.cash107527.workers.dev";
 fetch("worker/worker.js", { cache: "no-store" }).then(r => r.text()).then(t => { $("#code").value = t }).catch(() => { $("#code").value = "讀不到程式碼, 請重新整理" });
 $("#copy").onclick = async () => {

@@ -1,0 +1,55 @@
+// 每日收盤價: 透過你自己的 Cloudflare Worker 向 Yahoo 查詢 (手機瀏覽器不能直接連 Yahoo)。
+// 每次都抓完整區間, 不做增量: Yahoo 的「還原收盤價」在每次配息後會整段重新調整, 只補新日期會讓前後基準不一致。
+// 資料量很小 (十幾檔 x 一年多), Worker 端也有 6 小時快取。
+
+const MAX_PER_CALL = 12;
+
+export async function fetchDaily(workerUrl, symbols, from, { timeoutMs = 20000 } = {}) {
+  if (!workerUrl) throw new Error("還沒有設定股價中繼網址");
+  const base = workerUrl.replace(/\/+$/, "");
+  const out = {}, errors = {};
+  for (let i = 0; i < symbols.length; i += MAX_PER_CALL) {
+    const chunk = symbols.slice(i, i + MAX_PER_CALL);
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeoutMs);
+    let j;
+    try {
+      const r = await fetch(`${base}/hist?s=${encodeURIComponent(chunk.join(","))}&from=${from}`, { signal: ctl.signal, cache: "no-store" });
+      if (!r.ok) throw new Error(`股價中繼回應 ${r.status}`);
+      j = await r.json();
+    } catch (e) {
+      throw new Error(e.name === "AbortError" ? "連線逾時" : (e.message || "無法連線到股價中繼"));
+    } finally { clearTimeout(timer) }
+    for (const s of chunk) {
+      const v = j[s];
+      if (v && Array.isArray(v.d) && v.d.length) out[s] = { d: v.d, c: v.c, a: v.a, s: v.s || [] };
+      else errors[s] = (v && v.error) || "沒有資料";
+    }
+  }
+  return { prices: out, errors };
+}
+
+/**
+ * 需要的話更新股價。回傳 { prices, warnings, fetched }
+ * - force=false 時, 同一天 (本機日期) 只抓一次
+ * - 抓不到的代號沿用上次的資料並加上警告; 從來沒抓過的代號才算失敗
+ */
+export async function ensurePrices({ workerUrl, needs, cache, fetchedAt, today, force }) {
+  const have = s => cache[s] && cache[s].d && cache[s].d.length && cache[s].d[0] <= needs.from;
+  const missing = needs.symbols.filter(s => !have(s));
+  const fresh = fetchedAt && fetchedAt.slice(0, 10) === today;
+  if (!force && fresh && !missing.length) return { prices: cache, warnings: [], fetched: false };
+  const warnings = [];
+  let res;
+  try { res = await fetchDaily(workerUrl, needs.symbols, needs.from) }
+  catch (e) {
+    if (missing.length) throw new Error(`抓不到股價 (${e.message}), 而且 ${missing.join(", ")} 沒有舊資料可用`);
+    return { prices: cache, warnings: [`股價更新失敗 (${e.message}), 使用 ${fetchedAt ? new Date(fetchedAt).toLocaleString("zh-TW", { hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "上次"} 的資料`], fetched: false, failed: true };
+  }
+  const merged = Object.assign({}, cache);
+  for (const s of needs.symbols) {
+    if (res.prices[s]) merged[s] = res.prices[s];
+    else if (have(s)) warnings.push(`${s} 股價更新失敗 (${res.errors[s]}), 使用舊資料`);
+    else throw new Error(`抓不到 ${s} 的股價 (${res.errors[s]})`);
+  }
+  return { prices: merged, warnings, fetched: true };
+}

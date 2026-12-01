@@ -1,0 +1,138 @@
+/* Google (GOOG) 持倉詳細頁: 依素材包 reference_crops/00_FULL_REFERENCE.jpeg 還原 (粉彩波浪 × Gemini 星芒 × 校園 × 淡紫玻璃卡)。
+ *
+ * 範圍控制: app.js 的 render() 進入 #/stock/GOOG 時才在 <body> 加 .goog-detail-page (與 data-ticker="GOOG")、
+ * 在 <html> 加 .goog-on, 離開就拿掉。這個檔案的每一條規則都以 .goog-detail-page (或 html.goog-on) 開頭,
+ * 所以 VOO、MSFT、NVDA 等其他股票頁與所有其他頁面完全不受影響。
+ *
+ * 素材 (assets/goog/*) 各自是獨立的 <img> / 背景, 位置、大小、透明度都集中在下面「素材調整」變數。
+ */
+html.goog-on { background: #FCFBFF; }
+
+.goog-detail-page {
+  --google-blue: #4285F4; --google-red: #EA4335; --google-yellow: #FBBC05; --google-green: #34A853;
+  --gemini-purple: #8B6CF6; --gemini-pink: #D86BEA;
+  --goog-page: #FCFBFF; --goog-ink: #171A20; --goog-muted: #6F7480; --goog-up: #3F9A45;
+  --goog-card: rgba(255, 255, 255, 0.78); --goog-card-border: rgba(255, 255, 255, 0.9);
+  --goog-shadow: 0 10px 26px rgba(105, 120, 160, 0.10);
+
+  /* ================= 素材調整 (每個素材獨立) ================= */
+  --gg-campus-width: min(57vw, 290px);  --gg-campus-top: 2px;  --gg-campus-opacity: 1;
+  --gg-gemini-size: 46px;               --gg-gemini-left: 61%;   --gg-gemini-top: 24px;
+  --gg-bg-opacity: 1;
+  --gg-sicon-height: 34px;              --gg-sicon-right: 18px;
+  --gg-plus-size: 66px;
+  /* ======================================================== */
+
+  color-scheme: light;
+  --bg: var(--goog-page); --bg2: #F3F1FB; --card: #FFFFFF; --sunk: rgba(139, 108, 246, 0.07);
+  --line: rgba(140, 150, 190, 0.22); --line2: rgba(140, 150, 190, 0.42);
+  --ink: var(--goog-ink); --ink2: #343944; --muted: var(--goog-muted);
+  --accent: var(--google-blue); --accent2: #6E9BF7; --on-accent: #FFFFFF;
+  --tint-terra: rgba(139, 108, 246, 0.12); --tint-sage: rgba(139, 108, 246, 0.12);
+  --tint-gold: rgba(139, 108, 246, 0.12); --tint-slate: rgba(139, 108, 246, 0.12);
+  --pos: var(--goog-up); --neg: #E04A3C;
+  --warn-bg: #F7ECD2; --warn-ink: #6B4A12;
+  --shadow: var(--goog-shadow);
+  --tabbar: rgba(255, 255, 255, 0.74);
+  color: var(--goog-ink);
+  background: transparent;
+}
+
+/* 整頁粉彩波浪底圖 (固定在畫面, 不隨捲動; 由 app.js 加上 .goog-bg) */
+.goog-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: #FCFBFF url("assets/goog/bg_waves.webp") center / cover no-repeat; opacity: var(--gg-bg-opacity, 1); }
+
+/* ---------- 頁首: 白色圓形按鈕、隱藏標題 (版面照參考圖: 只有「返回」與右側兩顆圓鈕) ---------- */
+.goog-detail-page .top { background: none; }
+.goog-detail-page .top h1 { visibility: hidden; }
+.goog-detail-page .top .back { color: var(--goog-ink); font-weight: 500; }
+.goog-detail-page .top .iconbtn { background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(255, 255, 255, 0.95); box-shadow: 0 6px 16px rgba(120, 130, 190, 0.18); color: var(--goog-ink); }
+.goog-detail-page .meta { display: none; }
+
+/* ---------- 底部導覽: 淡色玻璃, 啟用中為 Google 綠, 加號為漸層圓鈕素材 ---------- */
+.goog-detail-page .tabbar {
+  background: rgba(255, 255, 255, 0.74); border-top: 0; border-radius: 28px 28px 0 0;
+  box-shadow: 0 -8px 26px rgba(120, 130, 190, 0.10);
+  backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px);
+}
+.goog-detail-page .tab { color: #4B505B; }
+.goog-detail-page .tab.on { color: var(--google-green); }
+.goog-detail-page .tab .dot { box-shadow: 0 0 0 2px #FFFFFF; }
+.goog-detail-page .tab.plus span {
+  width: var(--gg-plus-size); height: var(--gg-plus-size); margin-top: -26px; border-radius: 0; box-shadow: none; color: transparent;
+  background: url("assets/goog/add_button.svg") center / contain no-repeat;
+}
+.goog-detail-page .tab.plus span svg { opacity: 0; }
+
+/* ---------- 頁面本體 ---------- */
+.goog-detail-page main { position: relative; }
+.goog-detail-page main > :not(.goog-decor) { position: relative; z-index: 1; }
+.goog-detail-page .goog-decor { position: absolute; left: 0; right: 0; top: -66px; height: 120px; pointer-events: none; z-index: 0; }
+.goog-detail-page .goog-gemini { position: absolute; left: var(--gg-gemini-left); top: var(--gg-gemini-top); width: var(--gg-gemini-size); height: auto; transform: translateX(-50%); pointer-events: none; user-select: none; -webkit-user-select: none; }
+
+/* 淡紫玻璃卡片 */
+.goog-detail-page .card {
+  background: var(--goog-card); border: 1px solid var(--goog-card-border); border-radius: 30px;
+  box-shadow: var(--goog-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.goog-detail-page .ch h2 { font-family: var(--sans); font-weight: 700; color: var(--goog-ink); font-size: 21px; }
+.goog-detail-page .ic, .goog-detail-page .ic.terra, .goog-detail-page .ic.sage, .goog-detail-page .ic.gold, .goog-detail-page .ic.slate {
+  background: linear-gradient(145deg, #9DB4F7, #A58AF3); color: #FFFFFF; border: 0; border-radius: 13px; box-shadow: 0 6px 14px -6px rgba(110, 120, 230, 0.6);
+}
+.goog-detail-page .ic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.goog-detail-page .ic.goog-chart-ic { background: none; box-shadow: none; width: 46px; height: 46px; margin: -6px -4px -6px -6px; }
+.goog-detail-page .sub { color: var(--goog-muted); }
+.goog-detail-page .kv2 { border-bottom-color: rgba(140, 150, 190, 0.2); }
+.goog-detail-page .li { border-bottom-color: rgba(140, 150, 190, 0.2); }
+.goog-detail-page .tag.man { background: rgba(139, 108, 246, 0.14); color: #5C47C0; }
+.goog-detail-page textarea.full { background: rgba(255, 255, 255, 0.72); border-color: rgba(140, 150, 190, 0.3); color: var(--goog-ink); }
+.goog-detail-page .expand { background: rgba(139, 108, 246, 0.1); border: 1px solid rgba(139, 108, 246, 0.28); color: #5C47C0; }
+.goog-detail-page .lg { background: rgba(139, 108, 246, 0.08); color: var(--goog-muted); }
+.goog-detail-page .chart-hint { color: var(--goog-muted); }
+.goog-detail-page .tip { background: rgba(255, 255, 255, 0.97); border-color: rgba(140, 150, 190, 0.3); color: var(--goog-muted); box-shadow: 0 12px 28px -10px rgba(80, 90, 160, 0.3); }
+.goog-detail-page .tip b { color: var(--goog-ink); }
+.goog-detail-page .btn.ghost { background: rgba(139, 108, 246, 0.1); color: var(--goog-ink); }
+
+/* ---------- 頂部摘要: 不用卡片, 浮在背景上; 校園圖在右側 ---------- */
+.goog-detail-page .goog-hero { background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 4px 2px 0; margin-bottom: 26px; overflow: visible; }
+.goog-detail-page .goog-hero > * { position: relative; z-index: 1; }
+.goog-detail-page .goog-hero > .goog-campus {
+  position: absolute; z-index: 0; right: calc(-1 * max(16px, env(safe-area-inset-right, 0px))); top: var(--gg-campus-top);
+  width: var(--gg-campus-width); height: auto; max-width: none; opacity: var(--gg-campus-opacity);
+  pointer-events: none; user-select: none; -webkit-user-select: none;
+}
+.goog-detail-page .goog-brand { display: flex; align-items: center; gap: 14px; border: 0; background: none; padding: 0; margin: 6px 0 14px; text-align: left; color: inherit; font: inherit; }
+.goog-detail-page .goog-brand .goog-g, .goog-detail-page .goog-brand .goog-mark { width: 46px; height: 46px; object-fit: contain; flex: none; display: block; }
+.goog-detail-page .goog-name b { display: block; font: 700 25px/1.1 var(--sans); letter-spacing: -0.01em; color: var(--goog-ink); }
+.goog-detail-page .goog-name > span { display: block; margin-top: 2px; font: 500 16px/1.2 var(--sans); letter-spacing: 0.03em; color: #8A8D96; }
+.goog-detail-page .goog-hero .big { font: 700 clamp(36px, 10.6vw, 44px)/1.04 var(--serif); letter-spacing: -0.012em; color: var(--goog-ink); margin: 0 0 12px; }
+.goog-detail-page .goog-row { display: flex; align-items: center; gap: 12px; font-size: 14.5px; color: var(--goog-muted); flex-wrap: nowrap; white-space: nowrap; }
+.goog-detail-page .goog-row .up, .goog-detail-page .goog-row .dn { font-weight: 650; }
+.goog-detail-page .goog-row .gsep { width: 1px; height: 20px; background: rgba(110, 118, 140, 0.4); }
+.goog-detail-page .goog-row .gavg { color: #7A7E89; font-weight: 600; font-variant-numeric: tabular-nums; }
+.goog-detail-page .goog-legend .buy { color: var(--google-green); }
+.goog-detail-page .goog-legend .sell { color: var(--neg); }
+
+/* ---------- 四張數字卡 (右側素材圖示) ---------- */
+.goog-detail-page .stat { position: relative; background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(255, 255, 255, 0.92); border-radius: 26px; box-shadow: var(--goog-shadow); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding-right: 16px; }
+.goog-detail-page .stat small { color: #2F333B; font-size: 14.5px; font-weight: 500; }
+.goog-detail-page .stat b { font-family: var(--serif); font-weight: 700; color: var(--goog-ink); }
+.goog-detail-page .stat > span { color: var(--goog-muted); }
+.goog-detail-page .stat.goog-gain { background: linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(226, 244, 224, 0.8)); }
+.goog-detail-page .stat b.up { color: var(--goog-up); }
+.goog-detail-page .stat > span .up, .goog-detail-page .stat > span.up { color: var(--goog-up); font-weight: 650; }
+.goog-detail-page .stat .goog-sicon[src*="gemini"] { height: 46px; right: 12px; }
+.goog-detail-page .stat .goog-sicon { position: absolute; right: var(--gg-sicon-right); top: 50%; transform: translateY(-50%); height: var(--gg-sicon-height); width: auto; max-width: 56px; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-select: none; }
+
+/* ---------- 股價圖表 (class 由 charts.js 的 goog 主題加上) ---------- */
+.goog-detail-page .st-goog text { fill: #3C404A; font-family: var(--serif); font-size: 12px; }
+.goog-detail-page .st-goog .lab { fill: #4C5160; font-family: var(--sans); font-size: 12px; }
+.goog-detail-page .goog-chart-grid { stroke: rgba(140, 150, 190, 0.34); stroke-width: 1; stroke-dasharray: 2 3; }
+.goog-detail-page .goog-chart-average { stroke: rgba(80, 110, 220, 0.5); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.goog-detail-page .st-goog .xh { stroke: rgba(111, 116, 128, 0.6); stroke-dasharray: 2 4; }
+.goog-detail-page .goog-latest-pill { fill: #DCEBFB; stroke: rgba(66, 133, 244, 0.25); stroke-width: 1; }
+.goog-detail-page .st-goog text.goog-latest-text { fill: var(--goog-ink); font-family: var(--serif); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* 全螢幕圖表 */
+.goog-detail-page .fs-bar b { color: var(--goog-ink); }
+.goog-detail-page .fs-btn { background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(140, 150, 190, 0.3); box-shadow: none; color: var(--goog-ink); }

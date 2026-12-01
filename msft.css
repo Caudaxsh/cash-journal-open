@@ -1,0 +1,132 @@
+/* Microsoft × Minimal Sci-Fi: 只作用在 Microsoft (MSFT) 持倉詳細頁。
+ *
+ * 作法: app.js 的 render() 進入 #/stock/MSFT 時才在 <html> 加 .msft-on、在 <body> 加 .msft-detail-page,
+ * 離開就拿掉。這個檔案的每一條規則都以 .msft-detail-page (或 html.msft-on) 開頭, 其他頁面 (含 VOO、NVDA 等
+ * 其他股票) 沒有這個 class, 所以完全不受影響。
+ *
+ * 色彩與圖表 token 取自素材包 design_tokens.css / design_tokens.json。
+ */
+
+html.msft-on { background: #080D16; }
+
+.msft-detail-page {
+  /* ---- 素材包 tokens ---- */
+  --msft-bg: #080D16;
+  --msft-bg-deep: #060A11;
+  --msft-surface: #111B2A;
+  --msft-surface-raised: #162235;
+  --msft-text-primary: #F4F6F8;
+  --msft-text-secondary: #A7B2C2;
+  --msft-text-muted: #78879A;
+  --msft-azure: #4A9FEF;
+  --msft-azure-soft: #75BDFF;
+  --msft-border: rgba(137, 166, 199, 0.17);
+  --msft-border-strong: rgba(137, 166, 199, 0.27);
+  --msft-chart-line: #F4F6F8;
+  --msft-chart-grid: rgba(154, 173, 196, 0.13);
+  --msft-chart-area-top: rgba(65, 139, 213, 0.20);
+  --msft-chart-area-bottom: rgba(65, 139, 213, 0.015);
+  --msft-chart-average: rgba(205, 216, 229, 0.45);
+  --msft-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+
+  /* ---- 把全站的變數在這個範圍內改接到深色 Microsoft 色票 (其他頁面不受影響) ---- */
+  color-scheme: dark;
+  --bg: var(--msft-bg); --bg2: var(--msft-bg-deep);
+  --card: var(--msft-surface); --sunk: rgba(255, 255, 255, 0.035);
+  --line: rgba(137, 166, 199, 0.13); --line2: var(--msft-border-strong);
+  --ink: var(--msft-text-primary); --ink2: var(--msft-text-secondary); --muted: var(--msft-text-muted);
+  --accent: var(--msft-azure); --accent2: #6BB4F5; --on-accent: #06121F;
+  --tint-terra: rgba(74, 159, 239, 0.12); --tint-sage: rgba(74, 159, 239, 0.12);
+  --tint-gold: rgba(74, 159, 239, 0.12); --tint-slate: rgba(74, 159, 239, 0.12);
+  /* 漲跌、買賣沿用 App 原本的深色語意色, 不是全部改成藍色 */
+  --pos: #9DC27F; --neg: #EE8069;
+  --warn-bg: #3A2E0D; --warn-ink: #F1D089;
+  --shadow: var(--msft-shadow);
+  --tabbar: rgba(8, 13, 22, 0.88);
+
+  color: var(--msft-text-primary);
+  background:
+    radial-gradient(ellipse at 82% 7%, rgba(33, 101, 168, 0.12), transparent 38%),
+    linear-gradient(180deg, var(--msft-bg) 0%, var(--msft-bg-deep) 100%);
+  background-color: var(--msft-bg);
+}
+
+/* ---------- 頁首 / 底部導覽 (只在這個頁面換成深色版, 功能與路由不變) ---------- */
+.msft-detail-page .top .iconbtn { background: rgba(17, 27, 42, 0.92); border: 1px solid var(--msft-border); box-shadow: none; color: var(--msft-text-primary); }
+.msft-detail-page .top .back { color: var(--msft-text-secondary); }
+.msft-detail-page .meta { color: var(--msft-text-muted); }
+.msft-detail-page .tabbar { border-top: 1px solid var(--msft-border); }
+.msft-detail-page .tab { color: var(--msft-text-muted); }
+.msft-detail-page .tab.on { color: var(--msft-azure-soft); }
+.msft-detail-page .tab.plus span {
+  background: radial-gradient(circle at 50% 28%, #2B5F98 0%, #173B63 78%);
+  color: var(--msft-text-primary);
+  box-shadow: 0 0 0 1px rgba(117, 189, 255, 0.34), 0 8px 20px -8px rgba(74, 159, 239, 0.55);
+}
+.msft-detail-page .tab .dot { box-shadow: 0 0 0 2px var(--msft-bg-deep); }
+
+/* ---------- 頁面本體 ---------- */
+.msft-detail-page main { position: relative; }
+.msft-detail-page main > :not(.msft-orbit-box) { position: relative; z-index: 1; }
+
+/* 軌道光帶: 在頁面最上方背景, 低透明度, 不攔截任何觸控 */
+.msft-detail-page .msft-orbit-box { position: absolute; left: 0; right: 0; top: -76px; height: 430px; overflow: hidden; pointer-events: none; z-index: 0; }
+.msft-detail-page .msft-orbit-decoration {
+  position: absolute; inset: 0 0 auto auto;
+  width: min(122%, 540px); height: auto;
+  opacity: 0.22;
+  pointer-events: none; user-select: none; -webkit-user-select: none; object-fit: contain;
+}
+
+.msft-detail-page .card {
+  background: linear-gradient(145deg, rgba(22, 34, 53, 0.90), rgba(13, 22, 36, 0.94));
+  border: 1px solid var(--msft-border);
+  border-radius: 24px;
+  box-shadow: var(--msft-shadow);
+}
+.msft-detail-page .ch h2 { font-family: var(--sans); font-weight: 650; letter-spacing: 0.01em; color: var(--msft-text-primary); }
+.msft-detail-page .ic,
+.msft-detail-page .ic.terra, .msft-detail-page .ic.sage, .msft-detail-page .ic.gold, .msft-detail-page .ic.slate {
+  background: rgba(74, 159, 239, 0.10); color: var(--msft-azure-soft); border: 1px solid var(--msft-border);
+}
+.msft-detail-page .sub { color: var(--msft-text-muted); }
+.msft-detail-page .stat { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(137, 166, 199, 0.10); border-radius: 16px; }
+.msft-detail-page .stat b { font-family: var(--sans); font-weight: 650; }
+.msft-detail-page .kv2 { border-bottom-color: rgba(137, 166, 199, 0.11); }
+.msft-detail-page .li { border-bottom-color: rgba(137, 166, 199, 0.11); }
+.msft-detail-page .tag.man { background: rgba(74, 159, 239, 0.14); color: var(--msft-azure-soft); }
+.msft-detail-page textarea.full { background: rgba(8, 13, 22, 0.55); border-color: var(--msft-border); color: var(--msft-text-primary); }
+.msft-detail-page .expand { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--msft-border); color: var(--msft-text-secondary); }
+.msft-detail-page .lg { background: rgba(255, 255, 255, 0.05); color: var(--msft-text-secondary); }
+.msft-detail-page .chart-hint { color: var(--msft-text-muted); }
+.msft-detail-page .tip { background: #0E1B2C; border-color: var(--msft-border-strong); color: var(--msft-text-secondary); box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.7); }
+.msft-detail-page .tip b { color: var(--msft-text-primary); }
+
+/* ---------- 頂部摘要 (標誌、名稱、價格): 不用卡片, 直接浮在背景上 ---------- */
+.msft-detail-page .msft-hero { background: none; border: 0; box-shadow: none; padding: 6px 2px 2px; margin-bottom: 20px; overflow: visible; }
+.msft-detail-page .msft-brand { display: flex; align-items: center; gap: 16px; width: 100%; border: 0; background: none; padding: 0; margin: 4px 0 24px; text-align: left; color: inherit; font: inherit; }
+.msft-detail-page .msft-brand svg, .msft-detail-page .msft-brand .msft-mark { width: 54px; height: 54px; flex: none; display: block; border-radius: 4px; }
+.msft-detail-page .msft-name b { display: block; font: 650 28px/1.12 var(--sans); letter-spacing: 0.005em; color: var(--msft-text-primary); }
+.msft-detail-page .msft-name > span { display: block; margin-top: 2px; font: 500 17px/1.3 var(--sans); letter-spacing: 0.03em; color: var(--msft-text-secondary); }
+.msft-detail-page .msft-hero .big { font: 600 46px/1.04 var(--serif); letter-spacing: -0.01em; color: var(--msft-text-primary); margin: 0 0 12px; }
+.msft-detail-page .msft-hero .row { gap: 22px; }
+.msft-detail-page .msft-hero .row small { color: var(--msft-text-muted); }
+
+/* 圖例裡的買進 ▲ / 賣出 ▼ 沿用原本的綠色與紅色語意 */
+.msft-detail-page .msft-legend .buy { color: var(--pos); }
+.msft-detail-page .msft-legend .sell { color: var(--neg); }
+
+/* ---------- 股價圖表 (class 由 charts.js 的 msft 主題加上) ---------- */
+.msft-detail-page .st-msft text { fill: var(--msft-text-secondary); font-family: var(--sans); font-size: 11px; }
+.msft-detail-page .st-msft .lab { fill: rgba(205, 216, 229, 0.72); }
+.msft-detail-page .msft-chart-line { stroke: var(--msft-chart-line); stroke-width: 2.35; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.msft-detail-page .msft-chart-grid { stroke: var(--msft-chart-grid); stroke-width: 1; stroke-dasharray: 3 7; }
+.msft-detail-page .msft-chart-grid.v { stroke-dasharray: 2 8; opacity: 0.8; }
+.msft-detail-page .msft-chart-average { stroke: var(--msft-chart-average); stroke-width: 1.25; stroke-dasharray: 5 6; }
+.msft-detail-page .st-msft .xh { stroke: rgba(244, 246, 248, 0.45); stroke-dasharray: 2 4; }
+.msft-detail-page .msft-latest-pill { fill: #0E1B2C; stroke: var(--msft-border-strong); stroke-width: 1; }
+.msft-detail-page .st-msft text.msft-latest-text { fill: var(--msft-text-primary); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* 全螢幕圖表 (掛在 body 上, 自然繼承上面的深色變數) */
+.msft-detail-page .fs-bar b { color: var(--msft-text-primary); }
+.msft-detail-page .fs-btn { background: rgba(17, 27, 42, 0.92); border: 1px solid var(--msft-border); box-shadow: none; color: var(--msft-text-primary); }

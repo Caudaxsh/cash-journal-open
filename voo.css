@@ -1,0 +1,160 @@
+/* VOO (Vanguard S&P 500 ETF) 持倉詳細頁專屬視覺: Minimal Gold。
+ *
+ * 範圍控制: app.js 的 render() 進入 #/stock/VOO 時才在 <body> 加 .holding-detail--voo (與 data-ticker="VOO")、
+ * 在 <html> 加 .voo-on, 離開就拿掉。這個檔案的每一條規則都以 .holding-detail--voo (或 html.voo-on) 開頭,
+ * 所以 MSFT、NVDA 等其他股票頁、總覽、分析、日誌完全不受影響。
+ *
+ * 色彩與圖表規格取自素材包 assets/design_tokens.css / design_tokens.json。
+ */
+
+html.voo-on { background: #0B0A08; }
+
+.holding-detail--voo {
+  /* ---- 素材包 tokens ---- */
+  --voo-bg: #0B0A08;
+  --voo-bg-elevated: #12100D;
+  --voo-card: #191611;
+  --voo-card-elevated: #211B14;
+  --voo-border: rgba(242, 205, 125, 0.22);
+  --voo-gold: #D8AD52;
+  --voo-gold-bright: #F2CA76;
+  --voo-gold-soft: #FFE7B0;
+  --voo-ivory: #F4EBDD;
+  --voo-muted: #A79C8C;
+  --voo-vanguard-burgundy: #8B1E2D;
+  --voo-positive: #7CD992;
+  --voo-negative: #FF7770;
+  --chart-line: #FFF1D6;
+  --chart-fill-top: rgba(216, 173, 82, 0.25);
+  --chart-fill-bottom: rgba(216, 173, 82, 0);
+  --chart-grid: rgba(255, 231, 176, 0.08);
+  --chart-average: rgba(255, 231, 176, 0.62);
+  --voo-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+
+  /* ---- 把全站變數在這個範圍內改接到黑金色票 (其他頁面不受影響) ---- */
+  color-scheme: dark;
+  --bg: var(--voo-bg); --bg2: var(--voo-bg-elevated);
+  --card: var(--voo-card); --sunk: rgba(255, 231, 176, 0.04);
+  --line: rgba(242, 205, 125, 0.12); --line2: var(--voo-border);
+  --ink: var(--voo-ivory); --ink2: #CBBFAD; --muted: var(--voo-muted);
+  --accent: var(--voo-gold-bright); --accent2: #F4D183; --on-accent: #1A1308;
+  --tint-terra: rgba(216, 173, 82, 0.13); --tint-sage: rgba(216, 173, 82, 0.13);
+  --tint-gold: rgba(216, 173, 82, 0.13); --tint-slate: rgba(216, 173, 82, 0.13);
+  /* 漲跌與買賣仍用金融語意色 (綠漲紅跌, 依「漲跌顏色」設定翻轉), 只是調成適合深色底的亮度 */
+  --pos: var(--voo-positive); --neg: var(--voo-negative);
+  --warn-bg: #3A2E0D; --warn-ink: #F1D089;
+  --shadow: var(--voo-shadow);
+  --tabbar: rgba(11, 10, 8, 0.90);
+
+  color: var(--voo-ivory);
+  background:
+    radial-gradient(ellipse at 80% 5%, rgba(216, 173, 82, 0.10), transparent 42%),
+    linear-gradient(180deg, var(--voo-bg) 0%, #090806 100%);
+  background-color: var(--voo-bg);
+}
+
+/* ---------- 頁首 / 底部導覽 (只在這個頁面換成黑金版, 功能與路由不變) ---------- */
+.holding-detail--voo .top .iconbtn { background: rgba(25, 22, 17, 0.92); border: 1px solid var(--voo-border); box-shadow: none; color: var(--voo-ivory); }
+.holding-detail--voo .top .back { color: var(--voo-gold-bright); }
+.holding-detail--voo .meta { color: var(--voo-muted); }
+.holding-detail--voo .tabbar { border-top: 1px solid rgba(242, 205, 125, 0.16); }
+.holding-detail--voo .tab { color: rgba(242, 202, 118, 0.62); }
+.holding-detail--voo .tab.on { color: var(--voo-gold-bright); }
+.holding-detail--voo .tab.plus span {
+  background: radial-gradient(circle at 50% 28%, #A47F3A 0%, #5A4219 80%);
+  color: var(--voo-ivory);
+  box-shadow: 0 0 0 1px rgba(242, 202, 118, 0.42), 0 8px 20px -8px rgba(216, 173, 82, 0.5);
+}
+.holding-detail--voo .tab .dot { box-shadow: 0 0 0 2px #0B0A08; }
+
+/* ---------- 頁面本體 ---------- */
+.holding-detail--voo main { position: relative; }
+.holding-detail--voo main > :not(.voo-decor) { position: relative; z-index: 1; }
+
+/* 金色光帶: 品牌資訊與價格背後。位置與大小都用百分比 / clamp, 不使用固定像素; 不攔截任何觸控 */
+.holding-detail--voo .voo-decor { position: absolute; left: 0; right: 0; top: -70px; height: clamp(380px, 112vw, 470px); overflow: hidden; pointer-events: none; z-index: 0; }
+.holding-detail--voo .voo-wave {
+  filter: saturate(1.2) brightness(1.14);
+  position: absolute; left: -10%; top: clamp(60px, 18vw, 96px);
+  width: clamp(125%, 150vw, 160%); height: auto; max-width: none;
+  opacity: 0.26; pointer-events: none; user-select: none; -webkit-user-select: none; object-fit: contain;
+}
+.holding-detail--voo .voo-orbit {
+  filter: saturate(1.2) brightness(1.14);
+  position: absolute; right: -14%; top: clamp(-30px, -4vw, 0px);
+  width: clamp(110%, 130vw, 140%); height: auto; max-width: none;
+  opacity: 0.12; pointer-events: none; user-select: none; -webkit-user-select: none; object-fit: contain;
+}
+
+.holding-detail--voo .card {
+  background: linear-gradient(145deg, rgba(33, 27, 20, 0.96), rgba(18, 16, 13, 0.98));
+  border: 1px solid var(--voo-border);
+  border-radius: 26px;
+  box-shadow: var(--voo-shadow), inset 0 1px 0 rgba(255, 231, 176, 0.05);
+}
+.holding-detail--voo .ch h2 { font-family: var(--sans); font-weight: 650; letter-spacing: 0.01em; color: var(--voo-ivory); }
+.holding-detail--voo .ic,
+.holding-detail--voo .ic.terra, .holding-detail--voo .ic.sage, .holding-detail--voo .ic.gold, .holding-detail--voo .ic.slate {
+  background: rgba(216, 173, 82, 0.12); color: var(--voo-gold-bright); border: 1px solid rgba(242, 205, 125, 0.26);
+}
+.holding-detail--voo .sub { color: var(--voo-muted); }
+.holding-detail--voo .stat { background: rgba(255, 231, 176, 0.035); border: 1px solid rgba(242, 205, 125, 0.10); border-radius: 18px; }
+.holding-detail--voo .stat b { font-family: var(--sans); font-weight: 650; }
+.holding-detail--voo .kv2 { border-bottom-color: rgba(242, 205, 125, 0.10); }
+.holding-detail--voo .li { border-bottom-color: rgba(242, 205, 125, 0.10); }
+.holding-detail--voo .tag.man { background: rgba(216, 173, 82, 0.16); color: var(--voo-gold-bright); }
+.holding-detail--voo textarea.full { background: rgba(11, 10, 8, 0.55); border-color: var(--voo-border); color: var(--voo-ivory); }
+.holding-detail--voo .expand { background: rgba(255, 231, 176, 0.05); border: 1px solid var(--voo-border); color: var(--voo-gold-bright); }
+.holding-detail--voo .lg { background: rgba(255, 231, 176, 0.05); color: #CBBFAD; }
+.holding-detail--voo .chart-hint { color: var(--voo-muted); }
+.holding-detail--voo .tip { background: #17130E; border-color: rgba(242, 205, 125, 0.32); color: #CBBFAD; box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.75); }
+.holding-detail--voo .tip b { color: var(--voo-ivory); }
+.holding-detail--voo .btn { color: var(--on-accent); }
+.holding-detail--voo .btn.ghost { background: rgba(255, 231, 176, 0.06); color: var(--voo-ivory); }
+
+/* 全球市場點陣: 放在「如果改買指數」卡片的背景 (較低的卡片), 很淡, 只在卡片內、不蓋住文字 */
+.holding-detail--voo .voo-globe-card { overflow: hidden; }
+.holding-detail--voo .voo-globe-card > :not(.voo-globe) { position: relative; z-index: 1; }
+.holding-detail--voo .voo-globe {
+  filter: saturate(1.2) brightness(1.14);
+  position: absolute; right: -8%; bottom: -12%; z-index: 0;
+  width: clamp(78%, 92vw, 96%); height: auto; max-width: none;
+  opacity: 0.13; pointer-events: none; user-select: none; -webkit-user-select: none; object-fit: contain;
+}
+
+/* ---------- 頂部摘要 (標誌、名稱、價格): 不用卡片, 直接浮在背景上 ---------- */
+.holding-detail--voo .voo-hero { background: none; border: 0; box-shadow: none; padding: 6px 2px 2px; margin-bottom: 20px; overflow: visible; }
+.holding-detail--voo .voo-brand { display: flex; align-items: center; gap: 16px; width: 100%; border: 0; background: none; padding: 0; margin: 4px 0 24px; text-align: left; color: inherit; font: inherit; }
+/* 沒有官方品牌圖檔時用酒紅色 VOO ticker 方塊 (小面積識別), 不自己畫 Vanguard 標誌 */
+.holding-detail--voo .voo-tile {
+  width: 54px; height: 54px; flex: none; display: grid; place-items: center; border-radius: 15px;
+  background: linear-gradient(150deg, #A02336 0%, var(--voo-vanguard-burgundy) 55%, #6E1623 100%);
+  border: 1px solid rgba(242, 205, 125, 0.40);
+  box-shadow: inset 0 1px 0 rgba(255, 231, 176, 0.18), 0 6px 18px -8px rgba(139, 30, 45, 0.7);
+  color: var(--voo-ivory); font: 700 15px/1 var(--sans); letter-spacing: 0.05em;
+}
+.holding-detail--voo .voo-brand .voo-mark { width: 54px; height: 54px; flex: none; display: block; border-radius: 15px; object-fit: cover; }
+.holding-detail--voo .voo-name b { display: block; font: 650 30px/1.1 var(--sans); letter-spacing: 0.03em; color: var(--voo-ivory); }
+.holding-detail--voo .voo-name > span { display: block; margin-top: 3px; font: 500 15px/1.3 var(--sans); letter-spacing: 0.02em; color: var(--voo-muted); }
+.holding-detail--voo .voo-hero .big { font: 600 46px/1.04 var(--serif); letter-spacing: -0.01em; color: var(--voo-ivory); margin: 0 0 12px; text-shadow: 0 0 28px rgba(216, 173, 82, 0.16); }
+.holding-detail--voo .voo-hero .row { gap: 22px; }
+.holding-detail--voo .voo-hero .row small { color: var(--voo-muted); }
+
+/* 圖例裡的買進 ▲ / 賣出 ▼ 沿用綠色與紅色語意 */
+.holding-detail--voo .voo-legend .buy { color: var(--pos); }
+.holding-detail--voo .voo-legend .sell { color: var(--neg); }
+
+/* ---------- 股價圖表 (class 由 charts.js 的 voo 主題加上) ---------- */
+.holding-detail--voo .st-voo text { fill: rgba(244, 235, 221, 0.74); font-family: var(--sans); font-size: 11px; }
+.holding-detail--voo .st-voo .lab { fill: rgba(255, 231, 176, 0.78); }
+.holding-detail--voo .voo-chart-line { stroke: var(--chart-line); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.holding-detail--voo .voo-chart-grid { stroke: var(--chart-grid); stroke-width: 1; }
+.holding-detail--voo .voo-chart-grid.v { stroke-dasharray: 3 8; }
+.holding-detail--voo .voo-chart-average { stroke: var(--chart-average); stroke-width: 1.25; stroke-dasharray: 5 6; }
+.holding-detail--voo .st-voo .xh { stroke: rgba(255, 241, 214, 0.42); stroke-dasharray: 2 4; }
+.holding-detail--voo .voo-latest-pill { fill: #1B1610; stroke: rgba(242, 205, 125, 0.5); stroke-width: 1; }
+.holding-detail--voo .st-voo text.voo-latest-text { fill: var(--voo-ivory); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* 全螢幕圖表 (掛在 body 上, 自然繼承上面的黑金變數) */
+.holding-detail--voo .fs-bar b { color: var(--voo-ivory); }
+.holding-detail--voo .fs-btn { background: rgba(25, 22, 17, 0.92); border: 1px solid var(--voo-border); box-shadow: none; color: var(--voo-ivory); }

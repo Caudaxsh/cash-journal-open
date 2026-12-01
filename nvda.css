@@ -1,0 +1,188 @@
+/* NVIDIA (NVDA) 持倉詳細頁專屬視覺: NVIDIA Headquarters × Minimal Colored Line Art × Glassmorphism × Futuristic。
+ *
+ * 範圍控制: app.js 的 render() 進入 #/stock/NVDA 時才在 <body> 加 .nvda-detail-page (與 data-ticker="NVDA")、
+ * 在 <html> 加 .nvda-on, 離開就拿掉。這個檔案的每一條規則都以 .nvda-detail-page (或 html.nvda-on) 開頭,
+ * 所以 VOO、MSFT 等其他股票頁與所有其他頁面完全不受影響。
+ *
+ * 色彩與效果取自素材包 design_tokens.css / design_tokens.json。
+ *
+ * 素材 (assets/nvda/*.svg) 各自是獨立的 <img> 元素, 位置、大小、透明度都用下面「素材調整」區的變數控制,
+ * 想微調任何一個素材, 只改這一區的數字即可, 不會影響其他素材。
+ */
+
+html.nvda-on { background: #F8FBFC; }
+
+.nvda-detail-page {
+  /* ---- 素材包 tokens ---- */
+  --nvda-green: #76B900;
+  --nvda-ink: #171C1A;
+  --nvda-graphite: #56636A;
+  --nvda-sky: #DDEFF7;
+  --nvda-pale-green: #EEF7E8;
+  --nvda-page: #F8FBFC;
+  --nvda-card-bg: rgba(255, 255, 255, 0.78);
+  --nvda-card-border: rgba(159, 181, 182, 0.34);
+  --nvda-shadow: 0 10px 28px rgba(31, 68, 68, 0.09);
+  --nvda-blur: 12px;
+  --nvda-green-ink: #4F8200;          /* 綠色「文字」用的深一階綠 (#76B900 放在白底上對比不足) */
+  --nvda-area-top: rgba(118, 185, 0, 0.36);
+  --nvda-area-bottom: rgba(118, 185, 0, 0.04);
+
+  /* ================= 素材調整 (每個素材獨立, 不互相影響) ================= */
+  /* 玻璃光帶: 頁面最上方背景 */
+  --nv-ribbons-src-opacity: 0.34;  --nv-ribbons-width: 118%;  --nv-ribbons-left: -9%;  --nv-ribbons-top: 0px;
+  /* Voyager 總部線稿: 摘要區右上側 (不蓋住名稱與價格) */
+  --nv-hq-opacity: 1;              --nv-hq-left: 164px;   --nv-hq-width: clamp(150px, calc(100vw - var(--nv-hq-left)), 300px);   --nv-hq-shift: 0px;
+  /* left: 總部圖左緣固定距離螢幕左邊 164px (在「均價」那一列文字的右邊), 圖隨螢幕寬度自動放大; shift: 相對於價格數字中心的上下微調 */
+  /* 棚架細節: 「如果改買指數」卡片右下角 */
+  --nv-canopy-opacity: 0.22;       --nv-canopy-width: 62%;    --nv-canopy-right: -6%;  --nv-canopy-bottom: -8%;
+  /* 晶片線稿: 「投資理由」卡片右上角 */
+  --nv-chip-opacity: 0.55;         --nv-chip-width: 33%;      --nv-chip-right: 0%;     --nv-chip-top: -3%;
+  /* 名稱列與價格之間的距離 (回到原本的間距) 與價格字級 (縮小一點讓出空間給總部圖) */
+  --nv-price-gap: 28px;
+  --nv-price-size: clamp(32px, 9.6vw, 40px);
+  /* 底部 PCB 走線: 底部導覽上方的空白區 */
+  --nv-pcb-opacity: 0.38;          --nv-pcb-bottom: 64px;
+  /* ======================================================================= */
+
+  /* ---- 把全站變數在這個範圍內改接到 NVIDIA 淺色玻璃色票 (其他頁面不受影響) ---- */
+  color-scheme: light;
+  --bg: var(--nvda-page); --bg2: #EEF4F5;
+  --card: #FFFFFF; --sunk: rgba(238, 247, 232, 0.72);
+  --line: rgba(159, 181, 182, 0.28); --line2: rgba(159, 181, 182, 0.52);
+  --ink: var(--nvda-ink); --ink2: #3A4742; --muted: var(--nvda-graphite);
+  --accent: var(--nvda-green); --accent2: #8CCB1F; --on-accent: #10190A;
+  --tint-terra: rgba(118, 185, 0, 0.12); --tint-sage: rgba(118, 185, 0, 0.12);
+  --tint-gold: rgba(118, 185, 0, 0.12); --tint-slate: rgba(118, 185, 0, 0.12);
+  /* 漲跌仍用金融語意色 (綠漲紅跌, 依「漲跌顏色」設定翻轉), 調成適合白底文字的深度 */
+  --pos: #4E8A00; --neg: #C8402F;
+  --warn-bg: #F7ECD2; --warn-ink: #6B4A12;
+  --shadow: var(--nvda-shadow);
+  --tabbar: rgba(255, 255, 255, 0.82);
+
+  color: var(--nvda-ink);
+  background: linear-gradient(180deg, var(--nvda-page) 0%, #F1F7F8 100%);
+  background-color: var(--nvda-page);
+}
+
+/* ---------- 頁首 / 底部導覽 (只在這個頁面換成白玻璃版, 功能與路由不變) ---------- */
+.nvda-detail-page .top .iconbtn { background: rgba(255, 255, 255, 0.86); border: 1px solid var(--nvda-card-border); box-shadow: none; color: var(--nvda-ink); }
+.nvda-detail-page .top .back { color: var(--nvda-green-ink); }
+.nvda-detail-page .meta { color: var(--nvda-graphite); }
+.nvda-detail-page .tabbar {
+  background: rgba(255, 255, 255, 0.82); border-top: 1px solid var(--nvda-card-border);
+  backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px);
+}
+.nvda-detail-page .tab { color: var(--nvda-graphite); }
+.nvda-detail-page .tab.on { color: var(--nvda-green-ink); }
+.nvda-detail-page .tab.plus span {
+  background: radial-gradient(circle at 50% 28%, #8ECF1C 0%, var(--nvda-green) 82%);
+  color: #FFFFFF;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.88), 0 10px 22px -8px rgba(118, 185, 0, 0.75);
+}
+.nvda-detail-page .tab .dot { box-shadow: 0 0 0 2px #FFFFFF; }
+
+/* ---------- 頁面本體 ---------- */
+.nvda-detail-page main { position: relative; padding-bottom: calc(176px + var(--safe-b)); }   /* 底部多留一段空白給 PCB 走線 */
+.nvda-detail-page main > :not(.nvda-decor):not(.nvda-bg-pcb) { position: relative; z-index: 1; }
+
+/* 玻璃光帶: 頁面最上方背景, 低透明度, 不攔截觸控 */
+.nvda-detail-page .nvda-decor { position: absolute; left: 0; right: 0; top: -76px; height: clamp(300px, 88vw, 420px); overflow: hidden; pointer-events: none; z-index: 0; }
+.nvda-detail-page .nvda-bg-ribbons {
+  position: absolute; left: var(--nv-ribbons-left); top: var(--nv-ribbons-top);
+  width: var(--nv-ribbons-width); height: auto; max-width: none;
+  opacity: var(--nv-ribbons-src-opacity); pointer-events: none; user-select: none; -webkit-user-select: none;
+}
+
+/* 半透明白玻璃卡片 */
+.nvda-detail-page .card {
+  background: var(--nvda-card-bg);
+  border: 1px solid var(--nvda-card-border);
+  border-radius: 26px;
+  box-shadow: var(--nvda-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(var(--nvda-blur)); -webkit-backdrop-filter: blur(var(--nvda-blur));
+}
+.nvda-detail-page .ch h2 { font-family: var(--sans); font-weight: 650; letter-spacing: 0.01em; color: var(--nvda-ink); }
+/* 卡片標題圖示: 素材包的綠色線稿圖示放在淡綠圖示框裡 */
+.nvda-detail-page .ic,
+.nvda-detail-page .ic.terra, .nvda-detail-page .ic.sage, .nvda-detail-page .ic.gold, .nvda-detail-page .ic.slate {
+  background: rgba(238, 247, 232, 0.95); color: var(--nvda-green); border: 1px solid rgba(118, 185, 0, 0.32); border-radius: 11px;
+}
+.nvda-detail-page .ic img { width: 20px; height: 20px; display: block; }
+.nvda-detail-page .sub { color: var(--nvda-graphite); }
+.nvda-detail-page .stat { background: rgba(255, 255, 255, 0.62); border: 1px solid var(--nvda-card-border); border-radius: 20px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(31, 68, 68, 0.05); }
+.nvda-detail-page .stat b { font-family: var(--sans); font-weight: 650; }
+.nvda-detail-page .kv2 { border-bottom-color: rgba(159, 181, 182, 0.26); }
+.nvda-detail-page .li { border-bottom-color: rgba(159, 181, 182, 0.26); }
+.nvda-detail-page .tag.man { background: rgba(118, 185, 0, 0.16); color: var(--nvda-green-ink); }
+.nvda-detail-page textarea.full { background: rgba(255, 255, 255, 0.7); border-color: var(--nvda-card-border); color: var(--nvda-ink); }
+.nvda-detail-page .expand { background: rgba(238, 247, 232, 0.9); border: 1px solid rgba(118, 185, 0, 0.3); color: var(--nvda-green-ink); }
+.nvda-detail-page .lg { background: rgba(238, 247, 232, 0.85); color: var(--nvda-graphite); }
+.nvda-detail-page .chart-hint { color: var(--nvda-graphite); }
+.nvda-detail-page .tip { background: rgba(255, 255, 255, 0.96); border-color: var(--nvda-card-border); color: var(--nvda-graphite); box-shadow: 0 12px 28px -10px rgba(31, 68, 68, 0.28); }
+.nvda-detail-page .tip b { color: var(--nvda-ink); }
+.nvda-detail-page .btn.ghost { background: rgba(238, 247, 232, 0.9); color: var(--nvda-ink); }
+
+/* 棚架細節 (「如果改買指數」卡片右下) 與 晶片線稿 (「投資理由」卡片右上): 各自獨立, 不蓋住文字 */
+.nvda-detail-page .nvda-canopy-card, .nvda-detail-page .nvda-chip-card { overflow: hidden; }
+.nvda-detail-page .nvda-canopy-card > :not(.nvda-canopy), .nvda-detail-page .nvda-chip-card > :not(.nvda-chip) { position: relative; z-index: 1; }
+.nvda-detail-page .nvda-canopy {
+  position: absolute; right: var(--nv-canopy-right); bottom: var(--nv-canopy-bottom); z-index: 0;
+  width: var(--nv-canopy-width); height: auto; max-width: none;
+  opacity: var(--nv-canopy-opacity); pointer-events: none; user-select: none; -webkit-user-select: none;
+}
+.nvda-detail-page .nvda-chip {
+  position: absolute; right: var(--nv-chip-right); top: var(--nv-chip-top); z-index: 0;
+  width: var(--nv-chip-width); height: auto; max-width: none;
+  opacity: var(--nv-chip-opacity); pointer-events: none; user-select: none; -webkit-user-select: none;
+}
+
+/* 底部 PCB 走線: 只在最後一張卡片與底部導覽之間的空白區, 不穿過任何資料卡 */
+.nvda-detail-page .nvda-bg-pcb {
+  position: absolute; left: 0; right: 0; bottom: var(--nv-pcb-bottom); z-index: 0;
+  width: 100%; height: auto; max-width: none;
+  opacity: var(--nv-pcb-opacity); pointer-events: none; user-select: none; -webkit-user-select: none;
+}
+
+/* ---------- 頂部摘要 (標誌、名稱、價格 + 總部線稿): 不用卡片, 直接浮在背景上 ---------- */
+.nvda-detail-page .nvda-hero { background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 6px 2px 2px; margin-bottom: 22px; overflow: visible; }
+/* 總部圖放在「價格那一列」: 垂直置中對齊價格數字, 右緣剛好貼齊螢幕邊緣 (不會造成橫向捲動) */
+.nvda-detail-page .nvda-pricerow { position: relative; margin: 0 0 12px; }
+.nvda-detail-page .nvda-pricerow .big { position: relative; z-index: 1; margin: 0; }
+.nvda-detail-page .nvda-hq-illustration {
+  position: absolute; z-index: 0; pointer-events: none; user-select: none; -webkit-user-select: none;
+  right: calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+  top: calc(50% + var(--nv-hq-shift)); transform: translateY(-50%);
+  width: var(--nv-hq-width); height: auto; max-width: none; object-fit: contain;
+  opacity: var(--nv-hq-opacity);
+}
+.nvda-detail-page .nvda-hero > * { position: relative; z-index: 1; }
+.nvda-detail-page .nvda-brand { display: flex; align-items: center; gap: 14px; width: auto; max-width: 52%; border: 0; background: none; padding: 0; margin: 4px 0 var(--nv-price-gap); text-align: left; color: inherit; font: inherit; }
+/* 標誌沿用 App 原本的標誌元件 (自動抓取 / 自選圖片); 抓不到時顯示 NVIDIA 綠色字母方塊 */
+.nvda-detail-page .nvda-brand .badge { width: 54px; height: 54px; border-radius: 15px; font-size: 13px; flex: none; }
+.nvda-detail-page .nvda-brand .badge:not(.logo) { background: var(--nvda-green) !important; color: #10190A; box-shadow: 0 6px 16px -8px rgba(118, 185, 0, 0.8); }
+.nvda-detail-page .nvda-brand .badge.logo { background: #FFFFFF !important; border: 1px solid var(--nvda-card-border); box-shadow: 0 6px 16px -10px rgba(31, 68, 68, 0.35); }
+.nvda-detail-page .nvda-name b { display: block; font: 700 30px/1.1 var(--sans); letter-spacing: 0.01em; color: var(--nvda-ink); }
+.nvda-detail-page .nvda-name > span { display: block; margin-top: 3px; font: 500 17px/1.3 var(--sans); letter-spacing: 0.03em; color: var(--nvda-graphite); }
+.nvda-detail-page .nvda-hero .big { font: 600 var(--nv-price-size)/1.04 var(--serif); letter-spacing: -0.01em; color: var(--nvda-ink); }
+.nvda-detail-page .nvda-hero .row { gap: 22px; }
+.nvda-detail-page .nvda-hero .row small { color: var(--nvda-graphite); }
+
+/* 圖例裡的買進 ▲ / 賣出 ▼ */
+.nvda-detail-page .nvda-legend .buy { color: var(--nvda-green); }
+.nvda-detail-page .nvda-legend .sell { color: var(--neg); }
+
+/* ---------- 股價圖表 (class 由 charts.js 的 nvda 主題加上) ---------- */
+.nvda-detail-page .st-nvda text { fill: var(--nvda-graphite); font-family: var(--sans); font-size: 11px; }
+.nvda-detail-page .st-nvda .lab { fill: #3F7000; }
+.nvda-detail-page .nvda-chart-line { stroke: #FFFFFF; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.nvda-detail-page .nvda-chart-line-edge { stroke: #5E9400; stroke-opacity: 0.42; stroke-width: 4.6; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.nvda-detail-page .nvda-chart-grid { stroke: rgba(159, 181, 182, 0.46); stroke-width: 1; }
+.nvda-detail-page .nvda-chart-average { stroke: var(--nvda-green); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.nvda-detail-page .st-nvda .xh { stroke: rgba(86, 99, 106, 0.55); stroke-dasharray: 2 4; }
+.nvda-detail-page .nvda-latest-pill { fill: var(--nvda-pale-green); stroke: rgba(118, 185, 0, 0.55); stroke-width: 1; }
+.nvda-detail-page .st-nvda text.nvda-latest-text { fill: var(--nvda-ink); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* 全螢幕圖表 (掛在 body 上, 自然繼承上面的淺色變數) */
+.nvda-detail-page .fs-bar b { color: var(--nvda-ink); }
+.nvda-detail-page .fs-btn { background: rgba(255, 255, 255, 0.9); border: 1px solid var(--nvda-card-border); box-shadow: none; color: var(--nvda-ink); }

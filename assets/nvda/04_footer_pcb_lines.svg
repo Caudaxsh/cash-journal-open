@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="330" viewBox="0 0 1440 330">
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g stroke="#76B900" stroke-width="2.4" opacity=".42">
+<path d="M0 250 H120 V210 H245 V160 H365 V115 H500"/>
+<path d="M0 290 H170 V255 H290 V220 H410 V180 H540"/>
+<path d="M1440 235 H1320 V195 H1200 V145 H1080 V105 H930"/>
+<path d="M1440 290 H1280 V255 H1150 V215 H1025 V175 H900"/>
+<path d="M650 330 V275 H740 V235 H825 V195 H930"/>
+<path d="M520 0 V55 H610 V95 H700 V130"/>
+</g>
+<g stroke="#9BAEB2" stroke-width="2" opacity=".55">
+<path d="M0 315 H150 V280 H270 V245"/>
+<path d="M1440 315 H1300 V278 H1180 V242"/>
+</g>
+<g fill="#FFFFFF" stroke="#76B900" stroke-width="2.4" opacity=".72">
+<circle cx="120" cy="210" r="6"/><circle cx="245" cy="160" r="6"/><circle cx="365" cy="115" r="6"/>
+<circle cx="1320" cy="195" r="6"/><circle cx="1200" cy="145" r="6"/><circle cx="1080" cy="105" r="6"/>
+<circle cx="740" cy="235" r="6"/><circle cx="825" cy="195" r="6"/>
+</g>
+<g fill="#76B900" opacity=".24">
+<circle cx="1010" cy="55" r="4"/><circle cx="1030" cy="55" r="4"/><circle cx="1050" cy="55" r="4"/>
+<circle cx="1010" cy="75" r="4"/><circle cx="1030" cy="75" r="4"/><circle cx="1050" cy="75" r="4"/>
+</g></g></svg>

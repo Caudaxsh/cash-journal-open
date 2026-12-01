@@ -370,7 +370,8 @@ function viewError(v) {
   v.innerHTML = `<div class="card"><div class="ch">${ic("alert", "terra")}<h2>${isPrice ? "抓不到股價" : "還不能計算"}</h2></div>
     <p style="margin:0 0 12px;color:var(--ink)">${esc(msg)}</p>
     ${isPrice ? `<p class="sub">月報已經存好了,只差股價。請確認「設定 → 股價中繼」的網址正確,而且 Cloudflare Worker 已經部署我們的程式。</p>
-      <div class="btns"><button class="btn" id="retry">${svg("refresh")}重試</button><button class="btn ghost" data-go="settings">設定</button></div>`
+      <div class="btns"><button class="btn" id="retry">${svg("refresh")}重試</button><button class="btn ghost" data-go="settings">設定</button></div>
+      <a class="btn ghost" href="worker-setup.html" style="margin-top:10px;text-decoration:none">一步步教我設定股價中繼</a>`
       : `<button class="btn ghost" data-go="settings">到設定看月報清單</button>`}</div>`;
   const r = $("#retry"); if (r) r.onclick = async () => { const b = busy("抓取股價…"); await recompute({ force: true }); b.done(); render(); if (!S.D) toast("還是抓不到股價") };
 }

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>股價中繼設定</title>
+<style>
+:root{--bg:#F6F4EE;--card:#FFFDF8;--ink:#1F1B16;--muted:#6E675C;--line:#E6E0D4;--accent:#A9583A;--ok:#3F7A3A;--bad:#B23A2B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px 40px}
+main{max-width:640px;margin:0 auto}
+h1{font-size:26px;margin:4px 0 6px}
+p.sub{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px}
+.card h2{font-size:18px;margin:0 0 8px}
+ol{margin:0;padding-left:22px}ol li{margin:0 0 10px}
+b.k{background:#F0E9DD;border-radius:6px;padding:1px 6px;font-weight:600}
+textarea{width:100%;height:160px;font:12px/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:12px;padding:10px;background:#FBF9F4;color:var(--ink)}
+button{appearance:none;border:0;border-radius:14px;padding:13px 16px;font:600 16px/1 inherit;font-family:inherit;width:100%;margin-top:10px;background:var(--accent);color:#fff}
+button.ghost{background:#EFE8DC;color:var(--ink)}
+input{width:100%;font:15px inherit;font-family:inherit;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.res{margin-top:10px;font-size:15px;white-space:pre-wrap}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+a{color:var(--accent)}
+</style>
+</head>
+<body><main>
+<h1>股價中繼設定</h1>
+<p class="sub">App 需要一個你自己的 Cloudflare Worker 幫忙抓每日收盤價 (免費)。只轉發公開行情, 不會經手你的持倉或任何個人資料。照下面做一次就好。</p>
+
+<div class="card"><h2>1. 先測試現在的中繼</h2>
+  <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://你的名稱.你的子網域.workers.dev">
+  <button id="test">測試</button>
+  <div class="res" id="res"></div>
+</div>
+
+<div class="card"><h2>2. 複製程式碼</h2>
+  <button id="copy">複製 Worker 程式碼</button>
+  <p class="sub" style="margin:10px 0 6px">(也可以展開看內容)</p>
+  <details><summary>顯示程式碼</summary><textarea id="code" readonly></textarea></details>
+</div>
+
+<div class="card"><h2>3. 貼到 Cloudflare</h2>
+  <ol>
+    <li>打開 <a href="https://dash.cloudflare.com" target="_blank" rel="noopener">dash.cloudflare.com</a> 並登入。手機上先點左上角選單 ☰。</li>
+    <li>點 <b class="k">Workers &amp; Pages</b> (或 <b class="k">Compute</b> 底下的 Workers &amp; Pages)。</li>
+    <li>點你的 Worker 名稱 (例如 <b class="k">hidden-disk-a70</b>)。沒有的話按 <b class="k">Create</b> → <b class="k">Start with Hello World!</b> → <b class="k">Deploy</b> 建一個。</li>
+    <li>右上角按 <b class="k">Edit code</b> (圖示是 <b class="k">&lt;/&gt;</b>)。手機上如果看不到, 把手機橫放, 或用 Safari 的「大小」選單選 <b class="k">要求桌面版網站</b>。</li>
+    <li>在左邊的程式碼區: 全選 → 刪掉 → 貼上剛剛複製的程式碼。</li>
+    <li>按右上角 <b class="k">Deploy</b>。</li>
+    <li>回到這頁第 1 步, 按「測試」, 看到兩個 ✅ 就完成了。</li>
+    <li>回 App 按「重試」。網址不一樣的話, 到 App 的「設定 → 股價中繼」改成你的網址。</li>
+  </ol>
+</div>
+<p class="sub"><a href="./">← 回到投資日誌</a></p>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+let saved = "";
+try { saved = localStorage.getItem("pf-worker-test") || "" } catch (e) {}
+$("#url").value = saved || "https://hidden-disk-a70.cash107527.workers.dev";
+fetch("worker/worker.js", { cache: "no-store" }).then(r => r.text()).then(t => { $("#code").value = t }).catch(() => { $("#code").value = "讀不到程式碼, 請重新整理" });
+$("#copy").onclick = async () => {
+  const t = $("#code").value;
+  try { await navigator.clipboard.writeText(t); $("#copy").textContent = "已複製 ✓" }
+  catch (e) { $("#code").closest("details").open = true; $("#code").focus(); $("#code").select(); $("#copy").textContent = "請長按程式碼 → 全選 → 拷貝" }
+  setTimeout(() => $("#copy").textContent = "複製 Worker 程式碼", 2500);
+};
+$("#test").onclick = async () => {
+  const base = $("#url").value.trim().replace(/\/+$/, ""); if (!base) return;
+  try { localStorage.setItem("pf-worker-test", base) } catch (e) {}
+  const out = []; $("#res").textContent = "測試中…"; $("#res").className = "res";
+  const get = async path => { const c = new AbortController(); const t = setTimeout(() => c.abort(), 15000); try { const r = await fetch(base + path, { cache: "no-store", signal: c.signal }); const txt = await r.text(); return { status: r.status, txt } } finally { clearTimeout(t) } };
+  let okAll = true;
+  try {
+    const a = await get("/");
+    let j = null; try { j = JSON.parse(a.txt) } catch (e) {}
+    if (j && j.ok) out.push("✅ 中繼有回應, 而且是我們的程式");
+    else { okAll = false; out.push("❌ 有回應, 但不是我們的程式 (目前內容: " + a.txt.slice(0, 60) + ")\n→ 照第 2、3 步把程式碼貼上並 Deploy") }
+  } catch (e) {
+    okAll = false;
+    out.push("❌ 連不上 (" + (e.name === "AbortError" ? "逾時" : e.message) + ")\n→ 可能原因: 網址打錯、Worker 還沒部署我們的程式 (預設的 Hello World 不允許網頁讀取), 或 Worker 設了 ALLOWED_ORIGINS 但沒加入 " + location.origin);
+  }
+  if (okAll) {
+    try {
+      const from = new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10);
+      const b = await get("/hist?s=SPY&from=" + from);
+      const j = JSON.parse(b.txt);
+      const n = j && j.SPY && j.SPY.c ? j.SPY.c.length : 0;
+      if (n) out.push("✅ 抓得到股價 (SPY 最近 " + n + " 天, 最新收盤 " + j.SPY.c[n - 1] + ")");
+      else { okAll = false; out.push("❌ 中繼有回應, 但抓不到股價: " + b.txt.slice(0, 120)) }
+    } catch (e) { okAll = false; out.push("❌ 抓股價失敗 (" + e.message + ")") }
+  }
+  $("#res").textContent = out.join("\n"); $("#res").className = "res " + (okAll ? "ok" : "bad");
+};
+</script>
+</body>
+</html>

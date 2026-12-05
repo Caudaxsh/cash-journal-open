@@ -243,11 +243,11 @@ async function recompute({ force = false } = {}) {
   if (!needs) { S.D = null; S.error = "帳本裡找不到任何入金紀錄,請確認第一份月報 (有電匯入金的那份) 已上傳。"; derive(); return }
   let pr;
   try {
-    pr = await ensurePrices({ workerUrl: d.settings.worker, needs, cache: d.prices, fetchedAt: d.meta.priceFetchedAt, today, force });
+    pr = await ensurePrices({ workerUrl: d.settings.worker, needs, cache: d.prices, fetchedAt: d.meta.priceFetchedAt, fetchedFrom: d.meta.priceFrom, today, force });
   } catch (e) {
     S.D = null; S.error = "price:" + e.message; derive(); return;
   }
-  if (pr.fetched) { d.prices = pr.prices; d.meta.priceFetchedAt = new Date().toISOString(); await store.setMany({ prices: d.prices, meta: d.meta }) }
+  if (pr.fetched) { d.prices = pr.prices; d.meta.priceFetchedAt = new Date().toISOString(); d.meta.priceFrom = needs.from; await store.setMany({ prices: d.prices, meta: d.meta }) }
   d.meta.priceWarnings = pr.warnings;
   try {
     S.D = compute({ statements: d.statements, book: d.book, prices: d.prices, today, generated: nowStamp(), priceWarnings: pr.warnings });
@@ -557,17 +557,18 @@ function viewStock(v, sym) {
       <div class="big">${usd(h.price)}</div>
       <div class="row"><div><small>${shortDate(D.last_price_date)} 收盤</small>${dchg == null ? "—" : pl(dchg, pct(dchg))}</div>
         ${h.active ? `<div><small>均價</small><span style="color:var(--ink)">${usd(h.avg_cost)}</span></div>` : `<div><small>狀態</small>已出清</div>`}</div></div>`;
+  const SR_CHIPS = `<div class="chips" id="srange" role="group" aria-label="時間區間">${SR.map(([k, n]) => `<button class="chip" data-sr="${k}">${n}</button>`).join("")}</div>`;
   const chartSub = MS
-    ? `<span class="msft-legend"><span class="buy">▲</span> 買進 <span class="sell">▼</span> 賣出,虛線為平均成本。按住圖表拖曳看每天的價格。</span>`
+    ? `<span class="msft-legend"><span class="buy">▲</span> 買進 <span class="sell">▼</span> 賣出,虛線為平均成本。按住圖表拖曳看每天的價格,兩指捏合可縮放時間範圍。</span>`
     : NV
-    ? `<span class="nvda-legend"><span class="buy">▲</span> 買進 <span class="sell">▼</span> 賣出,虛線為平均成本。按住圖表拖曳看每天的價格。</span>`
+    ? `<span class="nvda-legend"><span class="buy">▲</span> 買進 <span class="sell">▼</span> 賣出,虛線為平均成本。按住圖表拖曳看每天的價格,兩指捏合可縮放時間範圍。</span>`
     : GO
-    ? `<span class="goog-legend"><span class="buy">▲</span> 買進 <span class="sell">▼</span> 賣出,虛線為平均成本。按住圖表拖曳看每天的價格。</span>`
+    ? `<span class="goog-legend"><span class="buy">▲</span> 買進 <span class="sell">▼</span> 賣出,虛線為平均成本。按住圖表拖曳看每天的價格,兩指捏合可縮放時間範圍。</span>`
     : VO
-    ? `<span class="voo-legend"><span class="buy">▲</span> 買進 <span class="sell">▼</span> 賣出,虛線為平均成本。按住圖表拖曳看每天的價格。</span>`
-    : "▲ 買進 ▼ 賣出,虛線為平均成本。按住圖表拖曳看每天的價格。";
+    ? `<span class="voo-legend"><span class="buy">▲</span> 買進 <span class="sell">▼</span> 賣出,虛線為平均成本。按住圖表拖曳看每天的價格,兩指捏合可縮放時間範圍。</span>`
+    : "▲ 買進 ▼ 賣出,虛線為平均成本。按住圖表拖曳看每天的價格,兩指捏合可縮放時間範圍。";
   v.innerHTML = `${heroHTML}
-    <div class="card">${CH("chart", "股價與買賣點", "terra")}<p class="sub">${chartSub}</p><div id="sc"></div></div>
+    <div class="card">${CH("chart", "股價與買賣點", "terra")}<p class="sub">${chartSub}</p>${SR_CHIPS}<div id="sc"></div></div>
     <div class="grid2" style="margin-bottom:14px">
       <div class="stat"><small>持有股數</small><b>${num(h.shares)}</b><span>${h.hold_days} 天前首次買進</span></div>
       <div class="stat"><small>市值</small><b>${money(h.mv)}</b><span>${h.active ? (h.mv / VAL * 100).toFixed(1) + "% 帳戶" : "已出清"}</span></div>
@@ -591,16 +592,62 @@ function viewStock(v, sym) {
   }
   $("#logobtn").onclick = () => logoSheet(h.sym);
   $("#snote").addEventListener("input", e => { J.stock[h.sym] = e.target.value; saveJournalSoon() });
-  const notes = {}, markers = [];
-  for (const e of h.events) {
-    const gi = D.dates.findIndex(d => d >= e.date), i = (gi < 0 ? X.last : gi) - fb; if (i < 0) continue;
-    markers.push({ i, v: h.px[i + fb], type: e.type });
-    notes[i] = (notes[i] ? notes[i] + "<br>" : "") + (e.type === "buy" ? "買進 " : "賣出 ") + num(e.qty) + " 股 @ " + usd(e.price);
-  }
-  lineChart($("#sc"), { id: "sc_" + h.sym, theme: MS ? "msft" : VO ? "voo" : NV ? "nvda" : GO ? "goog" : undefined, title: h.sym + " 股價與買賣點", dates: D.dates.slice(fb), yFmt: v => "$" + v.toFixed(0), tipFmt: v => usd(v), markers, notes, height: 220,
-    series: [{ key: "px", name: h.sym, color: "var(--c-me)", vals: h.px.slice(fb), width: 2, area: true }],
-    refs: h.active ? [{ value: h.avg_cost, label: "均價 " + usd(h.avg_cost), color: "var(--muted)" }] : [] });
+  stockChart(h, { MS, VO, NV, GO });
 }
+// ------------------------------------------------------------------ 個股股價圖: 區間 (1個月~3年) + 兩指縮放
+const SR = [["1M", "1個月", 30], ["3M", "3個月", 91], ["6M", "半年", 182], ["1Y", "一年", 365], ["3Y", "三年", 1096]];
+function stockChart(h, { MS, VO, NV, GO }) {
+  const host = $("#sc"), pxs = S.data.prices[h.sym];
+  const fd = [], fc = [];
+  if (pxs && pxs.d) pxs.d.forEach((d, i) => { const c = pxs.c[i]; if (c != null && isFinite(c) && c > 0) { fd.push(d); fc.push(c) } });
+  const n = fd.length;
+  if (n < 2) { host.innerHTML = `<p class="sub">還沒有這檔的股價資料。</p>`; return }
+  const last = fd[n - 1], idxFrom = day => { const i = fd.findIndex(d => d >= day); return i < 0 ? n - 1 : i };
+  const addD = (day, k) => new Date(Date.parse(day + "T00:00:00Z") + k * 864e5).toISOString().slice(0, 10);
+  const st = (S.ui.stockWin && S.ui.stockWin.sym === h.sym) ? S.ui.stockWin : (S.ui.stockWin = { sym: h.sym, k: SR.some(r => r[0] === set().stockRange) ? set().stockRange : "1Y" });
+  const chips = $$("#srange .chip");
+  const win = () => {   // 目前顯示的區間 (索引)
+    if (st.k === "custom") { let b = n - 1; while (b > 0 && fd[b] > st.b) b--; return [Math.min(idxFrom(st.a), b - 1), b] }
+    const days = SR.find(r => r[0] === st.k)[2]; return [Math.min(idxFrom(addD(last, -days)), n - 2), n - 1];
+  };
+  const draw = () => {
+    const [a, b] = win(), dates = fd.slice(a, b + 1), vals = fc.slice(a, b + 1), notes = {}, markers = [];
+    chips.forEach(c => c.classList.toggle("on", c.dataset.sr === st.k));
+    for (const e of h.events) {
+      if (e.date < dates[0] || e.date > dates[dates.length - 1]) continue;
+      const i = dates.findIndex(d => d >= e.date); if (i < 0) continue;
+      markers.push({ i, v: vals[i], type: e.type });
+      notes[i] = (notes[i] ? notes[i] + "<br>" : "") + (e.type === "buy" ? "買進 " : "賣出 ") + num(e.qty) + " 股 @ " + usd(e.price);
+    }
+    lineChart(host, { id: "sc_" + h.sym, theme: MS ? "msft" : VO ? "voo" : NV ? "nvda" : GO ? "goog" : undefined, title: h.sym + " 股價與買賣點", dates, yFmt: v => "$" + v.toFixed(v < 20 ? 2 : 0), tipFmt: v => usd(v), markers, notes, height: 220,
+      series: [{ key: "px", name: h.sym, color: "var(--c-me)", vals, width: 2, area: true }],
+      refs: h.active ? [{ value: h.avg_cost, label: "均價 " + usd(h.avg_cost), color: "var(--muted)" }] : [] });
+  };
+  chips.forEach(c => c.onclick = () => { st.k = c.dataset.sr; set().stockRange = st.k; save("settings"); draw() });
+  draw();
+
+  // 兩指捏合縮放 / 拖移時間範圍 (一根手指仍然是拖曳看每天的價格)
+  const MINLEN = 12; let pz = null, raf = 0, lastPinch = 0;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), midx = t => (t[0].clientX + t[1].clientX) / 2;
+  const frac = mx => { const r = host.getBoundingClientRect(); return Math.min(1, Math.max(0, (mx - r.left - 44) / Math.max(1, r.width - 54))) };
+  const stop = e => { e.stopPropagation(); if (e.cancelable) e.preventDefault() };
+  host.addEventListener("gesturestart", e => e.preventDefault());
+  host.addEventListener("touchstart", e => {
+    if (e.touches.length === 2) { stop(e); const [a, b] = win(); pz = { d0: dist(e.touches), a, b, len: b - a + 1, anchor: a + frac(midx(e.touches)) * (b - a) }; lastPinch = Date.now() }
+  }, { capture: true, passive: false });
+  host.addEventListener("touchmove", e => {
+    if (!pz || e.touches.length < 2) return;
+    stop(e); lastPinch = Date.now();
+    const scale = dist(e.touches) / Math.max(1, pz.d0), len = Math.round(Math.min(n, Math.max(MINLEN, pz.len / Math.max(.2, scale))));
+    let a = Math.round(pz.anchor - frac(midx(e.touches)) * (len - 1)); a = Math.max(0, Math.min(n - len, a));
+    st.k = "custom"; st.a = fd[a]; st.b = fd[a + len - 1];
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw() });
+  }, { capture: true, passive: false });
+  const end = e => { if (pz) { if (e.touches.length < 2) { pz = null; lastPinch = Date.now() } stop(e) } else if (Date.now() - lastPinch < 450) stop(e) };   // 放開手指時別誤判成「雙擊放大」
+  host.addEventListener("touchend", end, { capture: true, passive: false });
+  host.addEventListener("touchcancel", end, { capture: true, passive: false });
+}
+
 
 // ------------------------------------------------------------------ 分析
 function viewAnalysis(v, sub) {

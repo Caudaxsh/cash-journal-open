@@ -15,6 +15,18 @@ export function niceTicks(min, max, n = 4) {
   return t;
 }
 function xTicks(dates, W, gap = 46) {
+  const n = dates.length; if (!n) return [];
+  const span = (Date.parse(dates[n - 1]) - Date.parse(dates[0])) / 864e5;
+  if (span <= 100) {   // 一個月 / 三個月: 每週一個刻度, 標 月/日
+    const wk = [], seen = new Set();
+    dates.forEach((d, i) => { const w = Math.floor(Date.parse(d + "T00:00:00Z") / 864e5 / 7 + 0.43); if (!seen.has(w)) { seen.add(w); wk.push({ i, t: (+d.slice(5, 7)) + "/" + (+d.slice(8, 10)) }) } });
+    const kk = Math.max(1, Math.ceil(wk.length * gap / W)); return wk.filter((_, j) => j % kk === 0);
+  }
+  if (n > 400 && span <= 1500) {   // 兩年以上: 每季一個刻度, 一月標年份
+    const q = [];
+    dates.forEach((d, i) => { const m = +d.slice(5, 7); if (m % 3 === 1 && (i === 0 || dates[i - 1].slice(0, 7) !== d.slice(0, 7))) q.push({ i, t: m === 1 ? d.slice(0, 4) : m + "月" }) });
+    const kk = Math.max(1, Math.ceil(q.length * gap / W)); return q.filter((_, j) => j % kk === 0);
+  }
   const out = [], long = dates.length > 400;
   dates.forEach((d, i) => {
     const k = long ? d.slice(0, 4) : d.slice(0, 7);

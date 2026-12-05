@@ -82,7 +82,8 @@ export function priceNeeds(statements, book, today) {
   const wires = all.filter(e => e.type === "wire").map(e => e.date).sort();
   if (!wires.length) return null;
   const syms = [...new Set(all.filter(e => e.type === "buy").map(e => e.sym))];
-  return { symbols: [...new Set([...syms, ...Object.keys(BENCH), FX])].sort(), from: addDays(wires[0], -LOOKBACK_DAYS) };
+  const need = addDays(wires[0], -LOOKBACK_DAYS), chartFrom = addDays(today, -(3 * 366 + 20));   // 個股圖表最長看 3 年
+  return { symbols: [...new Set([...syms, ...Object.keys(BENCH), FX])].sort(), from: chartFrom < need ? chartFrom : need, need };
 }
 
 // ------------------------------------------------------------------ 主計算

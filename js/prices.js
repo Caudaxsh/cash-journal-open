@@ -5,7 +5,7 @@
 const MAX_PER_CALL = 12;
 
 /** 讀網站上由 GitHub 每天自動更新的 data/prices.json (同網域, 不需要任何中繼)。讀不到回傳 null。 */
-async function fetchStatic(symbols, from, timeoutMs = 15000) {
+async function fetchStatic(symbols, from, timeoutMs = 15000, need = from) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
     const r = await fetch(`data/prices.json?t=${Date.now()}`, { signal: ctl.signal, cache: "no-store" });
@@ -13,7 +13,7 @@ async function fetchStatic(symbols, from, timeoutMs = 15000) {
     const j = await r.json(), all = j && j.prices || {}, out = {}, errors = {};
     for (const s of symbols) {
       const v = all[s];
-      if (v && Array.isArray(v.d) && v.d.length && v.d[0] <= from) out[s] = { d: v.d, c: v.c, a: v.a, s: v.s || [] };
+      if (v && Array.isArray(v.d) && v.d.length && v.d[0] <= need) out[s] = { d: v.d, c: v.c, a: v.a, s: v.s || [] };
       else errors[s] = v && v.d && v.d.length ? "自動更新的資料起始日太晚" : "不在自動更新的代號清單";
     }
     return { prices: out, errors, generated: j.generated || null };
@@ -22,7 +22,7 @@ async function fetchStatic(symbols, from, timeoutMs = 15000) {
 
 /** 先讀 GitHub 自動更新的檔案; 清單裡沒有的代號才退回 Cloudflare Worker (有設定的話)。 */
 export async function fetchDaily(workerUrl, symbols, from, opts = {}) {
-  const st = await fetchStatic(symbols, from);
+  const st = await fetchStatic(symbols, from, 15000, opts.need || from);
   if (st && !Object.keys(st.errors).length) return { prices: st.prices, errors: {}, generated: st.generated };
   const need = st ? Object.keys(st.errors) : symbols;
   let w = null, werr = null;
@@ -62,14 +62,16 @@ export async function fetchWorker(workerUrl, symbols, from, { timeoutMs = 20000 
  * - force=false 時, 同一天 (本機日期) 只抓一次
  * - 抓不到的代號沿用上次的資料並加上警告; 從來沒抓過的代號才算失敗
  */
-export async function ensurePrices({ workerUrl, needs, cache, fetchedAt, today, force }) {
-  const have = s => cache[s] && cache[s].d && cache[s].d.length && cache[s].d[0] <= needs.from;
+export async function ensurePrices({ workerUrl, needs, cache, fetchedAt, fetchedFrom, today, force }) {
+  const need = needs.need || needs.from;
+  const have = s => cache[s] && cache[s].d && cache[s].d.length && cache[s].d[0] <= need;
   const missing = needs.symbols.filter(s => !have(s));
   const fresh = fetchedAt && fetchedAt.slice(0, 10) === today;
-  if (!force && fresh && !missing.length) return { prices: cache, warnings: [], fetched: false };
+  const shallow = !fetchedFrom || fetchedFrom > needs.from;   // 上次抓得比現在需要的短 (例如剛加了 3 年圖表), 要重抓一次
+  if (!force && fresh && !missing.length && !shallow) return { prices: cache, warnings: [], fetched: false };
   const warnings = [];
   let res;
-  try { res = await fetchDaily(workerUrl, needs.symbols, needs.from) }
+  try { res = await fetchDaily(workerUrl, needs.symbols, needs.from, { need }) }
   catch (e) {
     if (missing.length) throw new Error(`抓不到股價 (${e.message}), 而且 ${missing.join(", ")} 沒有舊資料可用`);
     return { prices: cache, warnings: [`股價更新失敗 (${e.message}), 使用 ${fetchedAt ? new Date(fetchedAt).toLocaleString("zh-TW", { hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "上次"} 的資料`], fetched: false, failed: true };

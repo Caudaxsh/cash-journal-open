@@ -2,6 +2,7 @@
 import * as store from "./store.js";
 import { compute, priceNeeds, BENCH } from "./engine.js";
 import { ensurePrices } from "./prices.js";
+import { checkPrices, isUSSymbol } from "./pricecheck.js";
 import { pdfToLines, parseStatement } from "./parser.js";
 import { validate, TYPE_ZH } from "./manual.js";
 import * as backup from "./backup.js";
@@ -684,11 +685,48 @@ const FIELD_ZH = { date: "日期", sym: "代號", qty: "股數", price: "成交�
 const typeTag = t => `<span class="tag ${t === "sell" || t === "withdraw" ? "sell" : t === "buy" || t === "wire" ? "buy" : "man"}">${TYPE_ZH[t] || t}</span>`;
 const fval = (k, v) => v == null ? "—" : k === "qty" ? num(v) : (k === "date" || k === "sym") ? esc(v) : usd(v);
 
+function priceTargets() {
+  const { D, active } = X, t = [], seen = new Set();
+  for (const h of active) if (isUSSymbol(h.sym) && h.first_buy) { t.push({ sym: h.sym, from: h.first_buy }); seen.add(h.sym) }
+  for (const b of D.benches) if (isUSSymbol(b) && !seen.has(b)) t.push({ sym: b, from: D.dates[0] });
+  return t;
+}
+const priceReport = () => checkPrices({ prices: S.data.prices, targets: priceTargets(), ignore: S.data.journal.ignoreDays || [] });
+const md = d => d.slice(5).replace("-", "/");
 function viewJournal(v, sub) {
-  const C = X.MAN.conflicts.length;
-  sub = ["reconcile", "trades", "rules"].includes(sub) ? sub : (C ? "reconcile" : "trades");
-  v.innerHTML = `<div class="seg" role="tablist">${[["trades", "交易復盤"], ["reconcile", "對帳" + (C ? ` (${C})` : "")], ["rules", "原則"]].map(([k, n]) => `<button role="tab" class="${sub === k ? "on" : ""}" data-go="journal/${k}">${n}</button>`).join("")}</div><div id="jsub"></div>`;
-  ({ trades: jTrades, reconcile: jReconcile, rules: jRules })[sub]($("#jsub"));
+  const C = X.MAN.conflicts.length, PR = priceReport(), PN = PR.problems.length;
+  sub = ["reconcile", "trades", "rules", "prices"].includes(sub) ? sub : (C ? "reconcile" : PN ? "prices" : "trades");
+  const warn = PN && sub !== "prices" ? `<button class="banner warn" data-go="journal/prices">${svg("alert")}<span>股價資料有問題: ${PR.problems.slice(0, 4).map(r => r.sym).join("、")}${PN > 4 ? " 等" : ""}${PR.problems.some(r => r.latestMissing) ? ` 沒有 ${md(PR.last)} 的收盤價` : " 缺少部分交易日的股價"},點這裡看詳情</span></button>` : "";
+  v.innerHTML = `${warn}<div class="seg" role="tablist">${[["trades", "交易復盤"], ["reconcile", "對帳" + (C ? ` (${C})` : "")], ["rules", "原則"], ["prices", "股價檢查" + (PN ? ` (${PN})` : "")]].map(([k, n]) => `<button role="tab" class="${sub === k ? "on" : ""}" data-go="journal/${k}">${n}</button>`).join("")}</div><div id="jsub"></div>`;
+  ({ trades: jTrades, reconcile: jReconcile, rules: jRules, prices: jPrices })[sub]($("#jsub"), PR);
+}
+function jPrices(v, PR) {
+  const J = S.data.journal, fetched = S.data.meta.priceFetchedAt;
+  const bad = PR.problems, allMissing = [...new Set(bad.flatMap(r => r.missing))].sort();
+  const stamp = fetched ? new Date(fetched).toLocaleString("zh-TW", { hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+  const head = bad.length
+    ? `<div class="card">${CH("alert", `${bad.length} 檔股價資料有問題`, "terra")}<p style="margin:0 0 10px;color:var(--neg);font-weight:600">${bad.some(r => r.latestMissing) ? `最新交易日 ${PR.last} 沒有抓到 ${bad.filter(r => r.latestMissing).map(r => r.sym).join("、")} 的收盤價。` : "歷史資料裡有交易日沒有價格。"}</p>
+        <p class="sub" style="margin-top:0">已排除週末與美股休市日 (含耶穌受難日)。這些日子理論上都該有收盤價, 沒抓到會讓報酬與損益不準。先按「重新抓取」; 還是缺的話, 通常是股價來源暫時沒資料或股價中繼 (Cloudflare Worker) 有問題。</p>
+        <button class="btn" id="prefetch">${svg("refresh")}重新抓取股價</button></div>`
+    : `<div class="card">${CH("chart", "股價資料完整", "sage")}<p style="margin:0 0 6px;color:var(--ink)">已檢查到 ${PR.last} (最近一個該有收盤價的美股交易日), 沒有缺漏。</p>
+        <p class="sub" style="margin:0">已排除週末與美股休市日 (含耶穌受難日)。最近一次抓取: ${stamp}。</p>
+        <button class="btn ghost" id="prefetch" style="margin-top:10px">${svg("refresh")}重新抓取股價</button></div>`;
+  const rows = PR.rows.map(r => {
+    const issue = !r.hasData ? "完全沒有股價資料" : r.latestMissing ? `缺最新交易日 ${md(PR.last)}` : r.missing.length ? `缺 ${r.missing.length} 個交易日` : r.odd.length ? "價格有異常波動" : "";
+    return `<div class="kv2"><span><b style="color:var(--ink)">${esc(r.sym)}</b> <small style="color:var(--muted)">自 ${md(r.from)} 起</small></span><span class="${issue ? "dn" : "up"}">${issue || "✓ 完整 (最新 " + (r.lastDate ? md(r.lastDate) : "—") + ")"}</span></div>`;
+  }).join("");
+  const detail = bad.map(r => `<div style="padding:8px 0;border-top:.5px solid var(--line)"><b style="color:var(--ink)">${esc(r.sym)}</b>
+      ${r.missing.length ? `<div class="sub" style="margin:2px 0 0">缺少的交易日 (${r.missing.length}): ${r.missing.slice(-8).map(md).join("、")}${r.missing.length > 8 ? " …" : ""}</div>` : ""}
+      ${r.odd.length ? `<div class="sub" style="margin:2px 0 0">單日價格變動超過 35% (請對照券商確認): ${r.odd.slice(0, 4).map(o => `${md(o.d)} ${pct(o.ret, 0)}`).join("、")}</div>` : ""}</div>`).join("");
+  const ign = allMissing.length ? `<div class="card">${CH("calendar", "當天其實休市?", "gold")}<p class="sub" style="margin-top:0">遇到臨時休市 (例如國殤日) 時, 沒有價格是正常的。可以把那天標成「已知休市」, 之後就不再提醒。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${allMissing.slice(-12).map(d => `<button class="btn ghost sm" data-ign="${d}">${d} 忽略</button>`).join("")}</div></div>` : "";
+  const ignored = (J.ignoreDays || []).length ? `<p class="sub" style="text-align:center">已忽略的日期: ${J.ignoreDays.map(md).join("、")} <button class="more" id="ignclr">全部取消</button></p>` : "";
+  v.innerHTML = `${head}${bad.length ? `<div class="card">${CH("layers", "哪些有問題", "slate")}${detail}</div>` : ""}${ign}
+    <div class="card">${CH("table", "檢查範圍", "slate")}<div class="list">${rows}</div>
+      <p class="sub" style="margin:8px 0 0">美股代號從第一次買進 (指數比較用的從帳戶起始日) 檢查到最近一個交易日。台股 0050 與匯率的休市日曆不同, 不在這裡檢查。</p></div>${ignored}`;
+  $("#prefetch").onclick = async () => { const b = busy("抓取股價…"); await recompute({ force: true }); b.done(); render(); toast("已重新抓取") };
+  $$("[data-ign]", v).forEach(el => el.onclick = async () => { (J.ignoreDays = J.ignoreDays || []).push(el.dataset.ign); await save("journal"); render() });
+  const c = $("#ignclr", v); if (c) c.onclick = async () => { J.ignoreDays = []; await save("journal"); render() };
 }
 function jTrades(v) {
   const { D, HC } = X, J = S.data.journal;

@@ -1,8 +1,8 @@
 // 離線快取: App 本體 (程式、PDF 讀取元件、圖示) 先用快取開啟, 背景再更新。
 // 股價中繼 (另一個網域) 不經過這裡, 你的資料存在 IndexedDB 也不經過這裡。
-const VERSION = "20261201141607";
+const VERSION = "20261205105336";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "js/app.js", "js/engine.js", "js/manual.js", "js/parser.js", "js/prices.js",
-  "js/store.js", "js/backup.js", "js/charts.js", "vendor/pdfjs/pdf.min.mjs", "vendor/pdfjs/pdf.worker.min.mjs",
+  "js/store.js", "js/backup.js", "js/charts.js", "js/marketdays.js", "js/pricecheck.js", "vendor/pdfjs/pdf.min.mjs", "vendor/pdfjs/pdf.worker.min.mjs",
   "msft.css", "voo.css", "nvda.css", "goog.css", "assets/nvda/nvda_hq_photo.webp", "assets/nvda/nvda_logo.png", "assets/goog/campus.webp", "assets/goog/google_g.svg", "assets/goog/gemini_star.svg", "assets/goog/icon_chart.svg", "assets/goog/icon_layers.svg", "assets/goog/icon_growth.svg", "assets/goog/icon_coins.svg", "assets/goog/add_button.svg", "assets/goog/bg_waves.webp", "assets/nvda/02_voyager_canopy_detail.svg", "assets/nvda/03_glass_light_ribbons.svg", "assets/nvda/04_footer_pcb_lines.svg", "assets/nvda/05_microchip_line_icon.svg", "assets/nvda/icon_growth.svg", "assets/nvda/icon_signal.svg", "assets/nvda/icon_layers.svg", "assets/nvda/icon_chip.svg", "assets/voo/voo_wave_main.png", "assets/voo/voo_orbit_arc.png", "assets/voo/voo_index_globe.png", "assets/msft/orbit_subtle.png", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())) });
 self.addEventListener("activate", e => {

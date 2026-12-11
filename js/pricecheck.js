@@ -1,5 +1,8 @@
 // 股價資料檢查: 該有收盤價的交易日 (排除週末與美股休市日) 卻沒有價格 -> 回報錯誤。
-import { tradingDays, lastExpectedTradingDay, isTradingDay } from "./marketdays.js";
+import { tradingDays, lastExpectedTradingDay, isTradingDay, hoursSinceClose } from "./marketdays.js";
+
+// 收盤後多久內「只缺最新一天」只算還沒出來 (資料來源通常收盤後數小時才有), 超過才算錯誤
+export const GRACE_HOURS = 8;
 
 // 只檢查美股掛牌的代號 (台股 .TW 與匯率 =X 的休市日曆不同, 不在這裡檢查)
 export const isUSSymbol = s => /^[A-Z]{1,5}(-[A-Z])?$/.test(s);
@@ -10,7 +13,7 @@ export const isUSSymbol = s => /^[A-Z]{1,5}(-[A-Z])?$/.test(s);
  * 回傳 { last, rows: [{ sym, from, missing: [日期], latestMissing, odd: [{d, ret}] }], problems, checkedDays }
  */
 export function checkPrices({ prices, targets, ignore = [], now = new Date() }) {
-  const last = lastExpectedTradingDay(now), ign = new Set(ignore), rows = [];
+  const last = lastExpectedTradingDay(now), ign = new Set(ignore), rows = [], since = hoursSinceClose(last, now), waiting = since < GRACE_HOURS;
   let checkedDays = 0;
   for (const { sym, from } of targets) {
     const v = prices[sym], have = new Map();
@@ -25,9 +28,10 @@ export function checkPrices({ prices, targets, ignore = [], now = new Date() }) 
       if (a > 0 && b > 0 && v.d[i] >= from && !splitDays.has(v.d[i]) && Math.abs(b / a - 1) > 0.35) odd.push({ d: v.d[i], ret: b / a - 1 });
     }
     // 沒有任何資料 / 最新交易日沒價格 -> 最嚴重
-    rows.push({ sym, from, hasData: have.size > 0, missing, latestMissing: missing.includes(last), odd, lastDate: v && v.d && v.d.length ? v.d[v.d.length - 1] : null });
+    const pending = waiting && have.size > 0 && missing.length === 1 && missing[0] === last && !odd.length;   // 只缺最新一天, 而且收盤沒多久
+    rows.push({ sym, from, hasData: have.size > 0, missing, latestMissing: missing.includes(last), pending, odd, lastDate: v && v.d && v.d.length ? v.d[v.d.length - 1] : null });
   }
-  const problems = rows.filter(r => r.missing.length || r.odd.length || !r.hasData);
-  return { last, rows, problems, checkedDays };
+  const problems = rows.filter(r => !r.pending && (r.missing.length || r.odd.length || !r.hasData)), soft = rows.filter(r => r.pending);
+  return { last, rows, problems, soft, since, checkedDays };
 }
 export { isTradingDay };

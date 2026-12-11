@@ -57,6 +57,17 @@ export function tradingDays(from, to) {
 }
 export function prevTradingDay(s) { let t = addDaysISO(s, -1); while (!isTradingDay(t)) t = addDaysISO(t, -1); return t }
 
+/** 某個交易日的收盤時間 (美東 16:00) 到現在過了幾小時 (會處理夏令/冬令時間) */
+export function hoursSinceClose(day, now = new Date()) {
+  const [y, m, d] = day.split("-").map(Number);
+  for (const off of [5, 4]) {   // 冬令 UTC-5 / 夏令 UTC-4
+    const t = new Date(Date.UTC(y, m - 1, d, 16 + off));
+    const h = +new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", hourCycle: "h23" }).format(t);
+    if (h === 16) return (now - t) / 36e5;
+  }
+  return Infinity;
+}
+
 /** 目前「應該已經有收盤價」的最近一個交易日: 以美東時間為準, 收盤後 2 小時 (18:00) 才算, 避免剛收盤資料還沒出來就誤報。 */
 export function lastExpectedTradingDay(now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(now);

@@ -783,16 +783,19 @@ function jPrices(v, PR) {
   const J = S.data.journal, fetched = S.data.meta.priceFetchedAt;
   const bad = PR.problems, allMissing = [...new Set(bad.flatMap(r => r.missing))].sort();
   const stamp = fetched ? new Date(fetched).toLocaleString(locale(), { hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
-  const head = bad.length
+  const soft = PR.soft || [], hrs = Math.floor(PR.since || 0);
+  const softCard = !bad.length && soft.length ? `<div class="card">${CH("calendar", L("資料還沒出來", "Prices not published yet"), "gold")}<p style="margin:0 0 8px;color:var(--ink)">${L(`${PR.last} 已收盤約 ${hrs} 小時, ${soft.map(r => r.sym).join("、")} 的收盤價資料來源還沒有。`, `The ${PR.last} session closed about ${hrs} ${hrs === 1 ? "hour" : "hours"} ago, and the price source doesn’t have a closing price for ${soft.map(r => r.sym).join(", ")} yet.`)}</p><p class="sub" style="margin:0">${L("資料來源通常在收盤後數小時才會補上; 超過 8 小時還沒有, 這裡才會變成紅色警示。稍後按「重新抓取股價」再試一次。", "The source usually publishes a closing price several hours after the close. This turns into a red warning only if it is still missing after 8 hours. Try “Refetch prices” again later.")}</p><button class="btn ghost" id="prefetch" style="margin-top:10px">${svg("refresh")}${L("重新抓取股價", "Refetch prices")}</button></div>` : "";
+  const head0 = bad.length
     ? `<div class="card">${CH("alert", `${bad.length} 檔股價資料有問題`, "terra")}<p style="margin:0 0 10px;color:var(--neg);font-weight:600">${bad.some(r => r.latestMissing) ? L(`最新交易日 ${PR.last} 沒有抓到 ${bad.filter(r => r.latestMissing).map(r => r.sym).join("、")} 的收盤價。`, `No closing price was found for ${bad.filter(r => r.latestMissing).map(r => r.sym).join(", ")} on the latest trading day, ${PR.last}.`) : "歷史資料裡有交易日沒有價格。"}</p>
         <p class="sub" style="margin-top:0">已排除週末與美股休市日 (含耶穌受難日)。這些日子理論上都該有收盤價, 沒抓到會讓報酬與損益不準。先按「重新抓取」; 還是缺的話, 通常是股價來源暫時沒資料或股價中繼 (Cloudflare Worker) 有問題。</p>
         <button class="btn" id="prefetch">${svg("refresh")}重新抓取股價</button></div>`
     : `<div class="card">${CH("chart", "股價資料完整", "sage")}<p style="margin:0 0 6px;color:var(--ink)">已檢查到 ${PR.last} (最近一個該有收盤價的美股交易日), 沒有缺漏。</p>
         <p class="sub" style="margin:0">已排除週末與美股休市日 (含耶穌受難日)。最近一次抓取: ${stamp}。</p>
         <button class="btn ghost" id="prefetch" style="margin-top:10px">${svg("refresh")}重新抓取股價</button></div>`;
+  const head = softCard || head0;
   const rows = PR.rows.map(r => {
-    const issue = !r.hasData ? "完全沒有股價資料" : r.latestMissing ? `缺最新交易日 ${md(PR.last)}` : r.missing.length ? `缺 ${r.missing.length} 個交易日` : r.odd.length ? "價格有異常波動" : "";
-    return `<div class="kv2"><span><b style="color:var(--ink)">${esc(r.sym)}</b> <small style="color:var(--muted)">自 ${md(r.from)} 起</small></span><span class="${issue ? "dn" : "up"}">${issue || "✓ 完整 (最新 " + (r.lastDate ? md(r.lastDate) : "—") + ")"}</span></div>`;
+    const issue = r.pending ? L("等待最新收盤價", "Waiting for latest close") : !r.hasData ? "完全沒有股價資料" : r.latestMissing ? `缺最新交易日 ${md(PR.last)}` : r.missing.length ? `缺 ${r.missing.length} 個交易日` : r.odd.length ? "價格有異常波動" : "";
+    return `<div class="kv2"><span><b style="color:var(--ink)">${esc(r.sym)}</b> <small style="color:var(--muted)">自 ${md(r.from)} 起</small></span><span class="${r.pending ? "" : issue ? "dn" : "up"}"${r.pending ? ' style="color:var(--warn-ink)"' : ""}>${issue || "✓ 完整 (最新 " + (r.lastDate ? md(r.lastDate) : "—") + ")"}</span></div>`;
   }).join("");
   const detail = bad.map(r => `<div style="padding:8px 0;border-top:.5px solid var(--line)"><b style="color:var(--ink)">${esc(r.sym)}</b>
       ${r.missing.length ? `<div class="sub" style="margin:2px 0 0">缺少的交易日 (${r.missing.length}): ${r.missing.slice(-8).map(md).join("、")}${r.missing.length > 8 ? " …" : ""}</div>` : ""}

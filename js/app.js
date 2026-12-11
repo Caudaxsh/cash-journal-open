@@ -744,7 +744,7 @@ function viewJournal(v, sub) {
   const C = X.MAN.conflicts.length, PR = priceReport(), PN = PR.problems.length;
   sub = ["reconcile", "trades", "rules", "prices"].includes(sub) ? sub : (C ? "reconcile" : PN ? "prices" : "trades");
   const warn = PN && sub !== "prices" ? `<button class="banner warn" data-go="journal/prices">${svg("alert")}<span>股價資料有問題: ${PR.problems.slice(0, 4).map(r => r.sym).join("、")}${PN > 4 ? " 等" : ""}${PR.problems.some(r => r.latestMissing) ? ` 沒有 ${md(PR.last)} 的收盤價` : " 缺少部分交易日的股價"},點這裡看詳情</span></button>` : "";
-  v.innerHTML = `${warn}<div class="seg" role="tablist">${[["trades", "交易復盤"], ["reconcile", "對帳" + (C ? ` (${C})` : "")], ["rules", "原則"], ["prices", "股價檢查" + (PN ? ` (${PN})` : "")]].map(([k, n]) => `<button role="tab" class="${sub === k ? "on" : ""}" data-go="journal/${k}">${n}</button>`).join("")}</div><div id="jsub"></div>`;
+  v.innerHTML = `${warn}<div class="seg" role="tablist">${[["trades", "交易復盤"], ["reconcile", "對帳" + (C ? ` (${C})` : "")], ["rules", "原則"], ["prices", "股價" + (PN ? ` (${PN})` : "")]].map(([k, n]) => `<button role="tab" class="${sub === k ? "on" : ""}" data-go="journal/${k}">${n}</button>`).join("")}</div><div id="jsub"></div>`;
   ({ trades: jTrades, reconcile: jReconcile, rules: jRules, prices: jPrices })[sub]($("#jsub"), PR);
 }
 function jPrices(v, PR) {

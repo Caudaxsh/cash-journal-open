@@ -197,6 +197,15 @@ export function lineChart(host, o) {
   const m = { l: o.ml || (o.full ? 52 : 44), r: o.full ? 16 : 10, t: 10, b: 22 };
   const vis = o.series.filter(s => !hid[s.key]);
   const N = o.dates.length, X = i => m.l + (W - m.l - m.r) * (N <= 1 ? 0 : i / (N - 1));
+  // 有金額標籤的標記 (例如入金點): 由左而右排, 標籤互相碰到就往上疊一層, 圖上方留出對應的空間
+  const labeled = (o.markers || []).filter(k => k.label).sort((a, b) => a.i - b.i), LH = 17;
+  { const placed = []; let top = -1;
+    for (const k of labeled) {
+      k.w = k.label.length * 6.6 + 12; k.cx = Math.min(W - m.r - k.w / 2, Math.max(m.l + k.w / 2, X(k.i)));
+      let lv = 0; while (placed.some(p => p.lv === lv && Math.abs(p.cx - k.cx) < (p.w + k.w) / 2 + 3)) lv++;
+      k.lv = lv; placed.push(k); top = Math.max(top, lv);
+    }
+    if (top >= 0) m.t = 8 + (top + 1) * LH; }
   let cum = null;
   if (o.stack) {
     cum = []; let run = new Array(N).fill(0);
@@ -266,7 +275,14 @@ export function lineChart(host, o) {
       svg += `<rect class="${TH}-latest-pill" x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${pw.toFixed(1)}" height="${ph}" rx="11"/><text class="${TH}-latest-text" x="${(px + pw / 2).toFixed(1)}" y="${(py + 15).toFixed(1)}" text-anchor="middle">${txt}</text>`;
     }
   }
-  for (const k of o.markers || []) {
+  for (const k of labeled) {   // 入金 / 出金點: 圓點 + 細虛線 + 金額標籤
+    const x = X(k.i), y = Y(k.v), col = k.type === "withdraw" ? "var(--neg)" : "var(--pos)", ty = 8 + k.lv * LH;
+    svg += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${ty + 14}" y2="${y.toFixed(1)}" style="stroke:${col}" stroke-opacity=".55" stroke-dasharray="2 3"/>`
+      + `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.4" style="fill:${col};stroke:var(--card)" stroke-width="1.6"/>`
+      + `<rect x="${(k.cx - k.w / 2).toFixed(1)}" y="${ty}" width="${k.w.toFixed(1)}" height="14" rx="7" style="fill:var(--card);stroke:${col}" stroke-opacity=".7"/>`
+      + `<text x="${k.cx.toFixed(1)}" y="${ty + 10.3}" text-anchor="middle" class="dep-label" style="fill:${col};font-size:10.5px;font-weight:700">${k.label}</text>`;
+  }
+  for (const k of (o.markers || []).filter(k => !k.label)) {
     const x = X(k.i), y = Y(k.v), up = k.type === "buy";
     svg += `<path d="${up ? `M${x} ${y + 3}l5 8h-10z` : `M${x} ${y - 3}l5 -8h-10z`}" style="fill:${up ? (ST === "nvda" ? "#76B900" : ST === "goog" ? "#34A853" : "var(--pos)") : (TH ? "var(--neg)" : "var(--accent)")};stroke:var(--card)" stroke-width="1.2"/>`;
   }

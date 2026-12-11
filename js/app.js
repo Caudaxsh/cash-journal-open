@@ -503,7 +503,8 @@ function viewHoldings(v) {
 function cashRange() {
   const { D } = X, i0 = rangeStart(), c0 = i0 > 0 ? D.cash[i0] : 0, c1 = D.cash[X.last], seg = D.cash.slice(i0);
   const led = D.cash_ledger.filter(e => i0 === 0 || e.date > D.dates[i0]).slice().reverse();
-  return { i0, c0, c1, d: c1 - c0, lo: Math.min(...seg, c0), hi: Math.max(...seg, c0), led };
+  const deps = led.filter(e => e.type === "wire");
+  return { i0, c0, c1, d: c1 - c0, lo: Math.min(...seg, c0), hi: Math.max(...seg, c0), led, dep: { n: deps.length, sum: sum(deps.map(e => e.delta)) } };
 }
 function cashCard() {
   const R = cashRange(), sg = v => (v >= 0 ? "+" : "−") + money(Math.abs(v)), cls = v => v >= 0 ? "up" : "dn";
@@ -512,14 +513,22 @@ function cashCard() {
   return `<div class="card" id="cashcard">${CH("coins", "現金水位", "gold")}
     <div class="cashhead"><div><small>期初</small><b>${money(R.c0)}</b></div><span class="arrow" aria-hidden="true">→</span><div><small>期末</small><b>${money(R.c1)}</b></div><div class="${cls(R.d)}"><small>變化</small><b>${sg(R.d)}</b></div></div>
     ${rangeChips()}<div id="cashchart"></div>
-    <p class="sub" style="margin:4px 0 8px">區間最低 ${money(R.lo)} · 最高 ${money(R.hi)}</p>
+    <p class="sub" style="margin:4px 0 2px">${L(`區間最低 ${money(R.lo)} · 最高 ${money(R.hi)}`, `Range low ${money(R.lo)} · high ${money(R.hi)}`)}</p>
+    <p class="sub" style="margin:0 0 8px">${R.dep.n ? L(`圖上綠點 = 入金: 這段期間入金 ${R.dep.n} 次, 共 ${money(R.dep.sum)}`, `Green dots = deposits: ${R.dep.n} ${R.dep.n === 1 ? "deposit" : "deposits"} in this range, ${money(R.dep.sum)} in total`) : L("這段期間沒有入金", "No deposits in this range")}</p>
     <div class="sec" style="margin-top:6px">現金流水</div>
     <div class="list">${shown.length ? shown.map(e => `<div class="li"><span class="main"><span class="t"><span>${e.date}</span>${e.src === "manual" ? '<span class="tag man">手動</span>' : ""}</span><span class="s">${label(e)}</span></span><span class="r"><b class="${cls(e.delta)}">${sg(e.delta)}</b><small style="color:var(--muted)">${money(e.before)} → ${money(e.after)}</small></span></div>`).join("") : '<p class="sub">這段期間沒有現金異動</p>'}</div>
     ${R.led.length > 12 ? `<button class="btn ghost sm" id="morecash" style="margin-top:8px">${S.ui.allCash ? "只看最近 12 筆" : "顯示全部異動"}</button>` : ""}</div>`;
 }
 function drawCash() {
   const { D } = X, R = cashRange(), host = $("#cashchart"); if (!host) return;
-  lineChart(host, { id: "cash", title: "現金水位", dates: D.dates.slice(R.i0), yFmt: moneyAxis, tipFmt: v => money(v), height: 150,
+  const dts = D.dates.slice(R.i0), byDay = new Map(), notes = {};
+  for (const e of R.led) {   // 區間內的入金 / 出金 (同一天的合併), 並把每天的現金異動放進拖曳提示
+    const i = dts.findIndex(d => d >= e.date); if (i < 0) continue;
+    notes[i] = (notes[i] ? notes[i] + "<br>" : "") + (e.type === "buy" ? "買進 " + e.sym : e.type === "sell" ? "賣出 " + e.sym : e.type === "div" ? e.sym + " 股息" : e.type === "int" ? "利息" : e.type === "wire" ? "電匯入金" : "出金") + " " + (e.delta >= 0 ? "+" : "−") + money(Math.abs(e.delta));
+    if (e.type === "wire" || e.type === "withdraw") { const m = byDay.get(i) || { i, v: D.cash[R.i0 + i], delta: 0, type: e.type }; m.delta += e.delta; m.type = m.delta >= 0 ? "wire" : "withdraw"; byDay.set(i, m) }
+  }
+  const markers = [...byDay.values()].map(m => ({ i: m.i, v: m.v, type: m.type, label: (m.delta >= 0 ? "+" : "−") + money(Math.abs(m.delta), 0) }));
+  lineChart(host, { id: "cash", title: "現金水位", dates: dts, yFmt: moneyAxis, tipFmt: v => money(v), height: 170, markers, notes,
     series: [{ key: "cash", name: "現金", color: "var(--c-brk)", vals: D.cash.slice(R.i0), width: 2, area: true }] });
   const m = $("#morecash"); if (m) m.onclick = () => { S.ui.allCash = !S.ui.allCash; render() };  if (/\/cash$/.test(location.hash) && !S.ui.cashSeen) { S.ui.cashSeen = true; setTimeout(() => $("#cashcard")?.scrollIntoView({ block: "start" }), 60) } else if (!/\/cash$/.test(location.hash)) S.ui.cashSeen = false;
 }

@@ -219,8 +219,9 @@ export function lineChart(host, o) {
   if (!vals.length) vals = [0, 1];
   let mn = Math.min(...vals), mx = Math.max(...vals); const pad = (mx - mn) * .06; mn -= pad; mx += pad;
   if (o.stack) mn = 0;
+  if (o.floor != null) mn = o.floor;   // 圖的底部固定 (例如現金水位從 0 開始, 不畫負的)
   const ticks = niceTicks(mn, mx, o.full ? 6 : 4), y0 = ticks[0], y1 = ticks[ticks.length - 1];
-  const Y = v => m.t + (H - m.t - m.b) * (1 - (v - y0) / (y1 - y0));
+  const Y = v => m.t + (H - m.t - m.b) * (1 - ((o.floor != null ? Math.max(v, y0) : v) - y0) / (y1 - y0));
   const id = "c" + (++sid), xt = xTicks(o.dates, W - m.l - m.r, o.full ? 70 : 46);
   let svg = `<svg class="st-${ST}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${o.title || "圖表"}"><defs>${defsFor(id, W, H, ST)}</defs>`;
   for (const t of ticks) svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" class="gl${TH ? " " + TH + "-chart-grid" : ""}"/><text x="${m.l - 6}" y="${Y(t) + 3.5}" text-anchor="end">${o.yFmt(t)}</text>`;

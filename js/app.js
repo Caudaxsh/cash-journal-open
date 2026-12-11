@@ -528,7 +528,7 @@ function drawCash() {
     if (e.type === "wire" || e.type === "withdraw") { const m = byDay.get(i) || { i, v: D.cash[R.i0 + i], delta: 0, type: e.type }; m.delta += e.delta; m.type = m.delta >= 0 ? "wire" : "withdraw"; byDay.set(i, m) }
   }
   const markers = [...byDay.values()].map(m => ({ i: m.i, v: m.v, type: m.type, label: (m.delta >= 0 ? "+" : "−") + money(Math.abs(m.delta), 0) }));
-  lineChart(host, { id: "cash", title: "現金水位", dates: dts, yFmt: moneyAxis, tipFmt: v => money(v), height: 170, markers, notes,
+  lineChart(host, { id: "cash", title: "現金水位", dates: dts, yFmt: moneyAxis, tipFmt: v => money(v), height: 170, floor: 0, markers, notes,
     series: [{ key: "cash", name: "現金", color: "var(--c-brk)", vals: D.cash.slice(R.i0), width: 2, area: true }] });
   const m = $("#morecash"); if (m) m.onclick = () => { S.ui.allCash = !S.ui.allCash; render() };  if (/\/cash$/.test(location.hash) && !S.ui.cashSeen) { S.ui.cashSeen = true; setTimeout(() => $("#cashcard")?.scrollIntoView({ block: "start" }), 60) } else if (!/\/cash$/.test(location.hash)) S.ui.cashSeen = false;
 }

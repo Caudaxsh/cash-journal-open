@@ -7,7 +7,7 @@ import { pdfToLines, parseStatement } from "./parser.js";
 import { validate, TYPE_ZH } from "./manual.js";
 import * as backup from "./backup.js";
 import { lineChart, barChart, donut, donutPick, spark, setChartStyle } from "./charts.js";
-import { startI18n, getLang, setLang, locale } from "./i18n.js";
+import { startI18n, getLang, setLang, locale, L } from "./i18n.js";
 startI18n();   // 英文模式 (預設): 把畫面上的中文換成英文
 
 const APP_VERSION = "1.0.0";
@@ -383,19 +383,23 @@ function viewError(v) {
 function insights() {
   const { M, active, VAL } = X, me = M.me, spy = M.VOO, brk = M["BRK-B"], t50 = M["0050.TW"], eqm = M.equity;
   const ins = [];
-  ins.push(`帳戶時間加權報酬 <b>${pct(me.twr)}</b>,${me.twr >= spy.twr ? "領先" : "落後"}標普500 <b>${ppa(me.twr - spy.twr)}</b>、${me.twr >= t50.twr ? "領先" : "落後"}0050 <b>${ppa(me.twr - t50.twr)}</b>。`);
-  ins.push(`期間平均有 <b>${(X.avgCashW * 100).toFixed(0)}%</b> 閒置現金(目前 ${(X.D.cash[X.last] / VAL * 100).toFixed(0)}%)。${eqm.twr > me.twr ? "現金拖累整體報酬約 " + ppa(eqm.twr - me.twr) + "。" : ""}`);
-  ins.push(`若每次入金都當天買 VOO,現在會是 <b>${money(spy.end_value)}</b>(實際 ${money(VAL)});買 0050 會是 <b>${money(t50.end_value)}</b>;買 BRK-B 會是 ${money(brk.end_value)}。`);
+  ins.push(L(`帳戶時間加權報酬 <b>${pct(me.twr)}</b>,${me.twr >= spy.twr ? "領先" : "落後"}標普500 <b>${ppa(me.twr - spy.twr)}</b>、${me.twr >= t50.twr ? "領先" : "落後"}0050 <b>${ppa(me.twr - t50.twr)}</b>。`,
+    `Time-weighted return of <b>${pct(me.twr)}</b>: ${me.twr >= spy.twr ? "ahead of" : "behind"} the S&P 500 by <b>${ppa(me.twr - spy.twr)}</b> and ${me.twr >= t50.twr ? "ahead of" : "behind"} 0050 by <b>${ppa(me.twr - t50.twr)}</b>.`));
+  ins.push(L(`期間平均有 <b>${(X.avgCashW * 100).toFixed(0)}%</b> 閒置現金(目前 ${(X.D.cash[X.last] / VAL * 100).toFixed(0)}%)。${eqm.twr > me.twr ? "現金拖累整體報酬約 " + ppa(eqm.twr - me.twr) + "。" : ""}`,
+    `On average <b>${(X.avgCashW * 100).toFixed(0)}%</b> of the account sat in cash (now ${(X.D.cash[X.last] / VAL * 100).toFixed(0)}%).${eqm.twr > me.twr ? " Cash drag on overall return: about " + ppa(eqm.twr - me.twr) + "." : ""}`));
+  ins.push(L(`若每次入金都當天買 VOO,現在會是 <b>${money(spy.end_value)}</b>(實際 ${money(VAL)});買 0050 會是 <b>${money(t50.end_value)}</b>;買 BRK-B 會是 ${money(brk.end_value)}。`,
+    `Had every deposit gone into VOO on the day it was made, the account would now be worth <b>${money(spy.end_value)}</b> (actual: ${money(VAL)}); into 0050, <b>${money(t50.end_value)}</b>; into BRK-B, ${money(brk.end_value)}.`));
   const sorted = active.slice().sort((a, b) => b.vs.VOO - a.vs.VOO);
-  if (sorted.length > 1) ins.push(`同日同金額改買 VOO 對照:<b>${sorted[0].sym}</b> 贏最多 (${money(sorted[0].vs.VOO)}),<b>${sorted[sorted.length - 1].sym}</b> ${sorted[sorted.length - 1].vs.VOO < 0 ? "落後最多" : "贏最少"} (${money(sorted[sorted.length - 1].vs.VOO)})。`);
+  if (sorted.length > 1) ins.push(L(`同日同金額改買 VOO 對照:<b>${sorted[0].sym}</b> 贏最多 (${money(sorted[0].vs.VOO)}),<b>${sorted[sorted.length - 1].sym}</b> ${sorted[sorted.length - 1].vs.VOO < 0 ? "落後最多" : "贏最少"} (${money(sorted[sorted.length - 1].vs.VOO)})。`,
+    `Compared with buying VOO on the same days for the same amounts, <b>${sorted[0].sym}</b> came out ahead the most (${money(sorted[0].vs.VOO)}) and <b>${sorted[sorted.length - 1].sym}</b> ${sorted[sorted.length - 1].vs.VOO < 0 ? "lagged the most" : "came out ahead the least"} (${money(sorted[sorted.length - 1].vs.VOO)}).`));
   return ins;
 }
 function banners() {
   const out = [], { MAN } = X, meta = S.data.meta;
-  if (MAN.conflicts.length) out.push(`<button class="banner act" data-go="journal/reconcile">${svg("alert")}<span>${MAN.conflicts.length} 筆手動紀錄和月報不一致,需要你決定</span>${svg("chev")}</button>`);
+  if (MAN.conflicts.length) out.push(`<button class="banner act" data-go="journal/reconcile">${svg("alert")}<span>${L(`${MAN.conflicts.length} 筆手動紀錄和月報不一致,需要你決定`, `${MAN.conflicts.length} manual ${MAN.conflicts.length === 1 ? "entry differs" : "entries differ"} from the statements — your decision is needed`)}</span>${svg("chev")}</button>`);
   if ((meta.priceWarnings || []).length) out.push(`<button class="banner warn" data-go="settings">${svg("alert")}<span>${esc(meta.priceWarnings[0])}</span>${svg("chev")}</button>`);
   const days = meta.lastBackup ? (Date.now() - Date.parse(meta.lastBackup.at)) / 864e5 : null;
-  if (meta.changes > 0 && (days == null || days > 7 || meta.changes >= 3)) out.push(`<button class="banner info" id="bkbanner">${svg("cloud")}<span>${meta.lastBackup ? `上次備份 ${Math.floor(days)} 天前,之後有 ${meta.changes} 項變更` : "還沒有備份過"} · 現在備份</span>${svg("chev")}</button>`);
+  if (meta.changes > 0 && (days == null || days > 7 || meta.changes >= 3)) out.push(`<button class="banner info" id="bkbanner">${svg("cloud")}<span>${L(meta.lastBackup ? `上次備份 ${Math.floor(days)} 天前,之後有 ${meta.changes} 項變更` : "還沒有備份過", meta.lastBackup ? `Last backup ${Math.floor(days)} ${Math.floor(days) === 1 ? "day" : "days"} ago, ${meta.changes} ${meta.changes === 1 ? "change" : "changes"} since` : "Never backed up")} · ${L("現在備份", "Back up now")}</span>${svg("chev")}</button>`);
   return out.join("");
 }
 function viewHome(v) {
@@ -427,7 +431,7 @@ function viewHome(v) {
     <div class="list">${active.map(h => holdRow(h)).join("")}</div></div>
   <div class="card">${CH("scale", "和指數比", "gold", `<button class="more" data-go="analysis/returns">看圖表</button>`)}
     <p class="sub">時間加權報酬 (TWR),排除入金時點的影響。全部期間。</p>${cmp}
-    <p class="sub" style="margin:8px 0 0">${me.twr >= M.VOO.twr ? "領先" : "落後"}標普500 <b style="color:var(--ink)">${ppa(me.twr - M.VOO.twr)}</b></p></div>
+    <p class="sub" style="margin:8px 0 0">${L(`${me.twr >= M.VOO.twr ? "領先" : "落後"}標普500 <b style="color:var(--ink)">${ppa(me.twr - M.VOO.twr)}</b>`, `${me.twr >= M.VOO.twr ? "Ahead of" : "Behind"} the S&P 500 by <b style="color:var(--ink)">${ppa(me.twr - M.VOO.twr)}</b>`)}</p></div>
   <div class="card">${CH("bulb", "重點觀察", "gold")}<ul class="ins">${insights().map(i => `<li>${i}</li>`).join("")}</ul></div>`;
   drawAlloc();
   $$("#allocmode button").forEach(b => b.onclick = () => { S.ui.allocMode = b.dataset.m; S.ui.allocSel = null; drawAlloc() });
@@ -478,7 +482,7 @@ function viewHoldings(v) {
   const items = [...active.map(h => ({ name: h.sym, value: h.mv, color: HC[h.sym] })), { name: "現金", value: cashV, color: "var(--c-cash)" }];
   v.innerHTML = `<div class="grid2" style="margin-bottom:14px">
     <div class="stat"><small>股票市值</small><b>${money(mvTot)}</b><span>${active.length} 檔</span></div>
-    <div class="stat"><small>未實現損益</small><b class="${totU >= 0 ? "up" : "dn"}">${money(totU)}</b><span>含已實現與股息 ${money(totPL)}</span></div></div>
+    <div class="stat"><small>未實現損益</small><b class="${totU >= 0 ? "up" : "dn"}">${money(totU)}</b><span>${L(`含已實現與股息 ${money(totPL)}`, `Total ${money(totPL)} incl. realized & dividends`)}</span></div></div>
   <div class="card">${CH("pie", "資產配置", "sage", `<button class="more" id="plan">配置試算</button>`)}
     <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div style="flex:none;margin:0 auto">${donut(items, "總資產", money(VAL, 0), 150)}</div>
     <div style="flex:1;min-width:170px">${items.map(it => `<div class="kv2"><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${it.color};margin-right:6px"></span>${esc(it.name)}</span><span>${(it.value / VAL * 100).toFixed(1)}%</span></div>`).join("")}</div></div></div>
@@ -665,7 +669,7 @@ function anReturns(v) {
   <div class="card">${CH("table", "績效對比", "slate")}
     ${rows.map(([k, n, c]) => { const m = M[k]; return `<div style="padding:10px 0;border-bottom:.5px solid var(--line)"><div style="display:flex;align-items:center;gap:8px;font-weight:650;color:var(--ink)"><span style="width:9px;height:9px;border-radius:50%;background:${c}"></span>${n}<span style="margin-left:auto" class="${m.twr >= 0 ? "up" : "dn"}">${pct(m.twr)}</span></div>
       <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums"><span>XIRR ${m.xirr == null ? "—" : pct(m.xirr, 1)}</span><span>波動 ${plain(m.vol)}</span><span>回檔 ${pct(m.mdd, 1)}</span><span>Beta ${m.beta == null ? "—" : m.beta.toFixed(2)}</span>${k !== "me" ? `<span>改買 ${pl(m.end_value - VAL, money(Math.abs(m.end_value - VAL), 0))}</span>` : ""}</div></div>` }).join("")}
-    <p class="sub" style="margin:10px 0 0">「改買」= 每次入金當天全額買該指數,現在比你多 (▲) 或少 (▼)。XIRR 期間僅 ${D.span_days} 天,年化數字波動大。</p></div>
+    <p class="sub" style="margin:10px 0 0">${L(`「改買」= 每次入金當天全額買該指數,現在比你多 (▲) 或少 (▼)。XIRR 期間僅 ${D.span_days} 天,年化數字波動大。`, `“Index swap” shows how much more (▲) or less (▼) the index would be worth today if every deposit had been invested in it on the day it was made. The XIRR period is only ${D.span_days} days, so annualized figures are volatile.`)}</p></div>
   <div class="card">${CH("coins", "同樣的錢改買指數", "gold")}<p class="sub">每筆入金當天全額買進該標的 (含股息再投入)。</p><div id="c2"></div></div>
   <div class="card">${CH("globe", "從台幣看", "slate")}<p class="sub">台幣總損益 = 投資損益 + 匯率損益。</p>
     <div class="grid2"><div class="stat"><small>投入成本</small><b>${twd(invT)}</b></div><div class="stat"><small>目前市值</small><b>${twd(valT)}</b></div>
@@ -691,7 +695,7 @@ function anYearly(v) {
   <div class="card">${CH("chart", "每月報酬", "sage")}<div id="c5"></div>
     <div class="list" style="margin-top:6px">${shownM.map(m => `<div class="li" style="min-height:48px"><span class="main"><span class="t">${m.month.replace("-", " 年 ")} 月</span><span class="s">標普 ${pct(m.VOO, 1)}${m.flow ? " · 入金 " + money(m.flow, 0) : ""}</span></span><span class="r"><b class="${m.me >= 0 ? "up" : "dn"}">${pct(m.me, 1)}</b><small style="color:var(--muted)">${m.me - m.VOO >= 0 ? "+" : "−"}${ppa(m.me - m.VOO)}</small></span></div>`).join("")}</div>
     ${mo.length > 12 ? `<button class="btn ghost sm" id="moreM" style="margin-top:8px">${S.ui.allMonths ? "只看最近 12 個月" : `顯示全部 ${mo.length} 個月`}</button>` : ""}</div>
-  <div class="card">${CH("coins", "股息與利息", "sage")}<p class="sub">累計淨收入 ${usd(netDiv)},預扣稅 ${usd(it.wh)} (${(it.wh / Math.max(1e-9, it.div + it.int) * 100).toFixed(0)}%)。</p>
+  <div class="card">${CH("coins", "股息與利息", "sage")}<p class="sub">${L(`累計淨收入 ${usd(netDiv)},預扣稅 ${usd(it.wh)} (${(it.wh / Math.max(1e-9, it.div + it.int) * 100).toFixed(0)}%)。`, `Net income to date ${usd(netDiv)}; withholding tax ${usd(it.wh)} (${(it.wh / Math.max(1e-9, it.div + it.int) * 100).toFixed(0)}% of gross).`)}</p>
     <div class="list">${D.income.slice(-12).reverse().map(m => `<div class="kv2"><span>${m.month}</span><span>${usd(m.div + m.int - m.wh)} <small style="color:var(--muted);font-weight:500">稅 ${usd(m.wh)}</small></span></div>`).join("")}</div></div>
   <div class="card">${CH("wallet", "入金紀錄", "gold")}${D.wires.slice().reverse().map(w => `<div class="kv2"><span>${w.date}</span><span>${usd(w.amount)}</span></div>`).join("")}</div>`;
   const ser = arr => [{ key: "me", name: "我", color: "var(--c-me)", vals: arr.map(m => m.me) }, ...B.map(b => ({ key: b, name: BNAME[b], color: BCOL[b], vals: arr.map(m => m[b]) }))];
@@ -706,7 +710,7 @@ function anRisk(v) {
   const TECH = ["MSFT", "NVDA", "ORCL", "QQQ", "AAPL", "GOOGL", "GOOG", "AMZN", "META", "AVGO", "TSLA", "AMD"];
   const techW = sum(active.filter(h => TECH.includes(h.sym)).map(h => h.mv)) / VAL, estate = VAL / 60000;
   v.innerHTML = `<div class="card">${CH("shield", "回檔幅度", "slate")}<p class="sub">距離前一個高點跌了多少。</p>${rangeChips()}<div id="c7"></div></div>
-  <div class="card">${CH("activity", "風險指標", "slate")}<p class="sub">每日報酬計算,約 ${D.dates.length} 個交易日。Beta、相關係數對象為標普500。</p>
+  <div class="card">${CH("activity", "風險指標", "slate")}<p class="sub">${L(`每日報酬計算,約 ${D.dates.length} 個交易日。Beta、相關係數對象為標普500。`, `Based on daily returns over about ${D.dates.length} trading days. Beta and correlation are measured against the S&P 500.`)}</p>
     ${rows.map(([k, n, c]) => { const m = M[k]; return `<div style="padding:9px 0;border-bottom:.5px solid var(--line)"><div style="display:flex;align-items:center;gap:8px;font-weight:650;color:var(--ink)"><span style="width:9px;height:9px;border-radius:50%;background:${c};${k === "equity" ? "opacity:.5" : ""}"></span>${n}</div>
       <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums"><span>年化波動 ${plain(m.vol)}</span><span>最大回檔 ${pct(m.mdd, 1)}</span><span>Beta ${m.beta == null ? "—" : m.beta.toFixed(2)}</span><span>相關 ${m.corr == null ? "—" : m.corr.toFixed(2)}</span></div></div>` }).join("")}</div>
   <div class="card">${CH("pie", "集中度", "terra")}
@@ -745,7 +749,7 @@ const md = d => d.slice(5).replace("-", "/");
 function viewJournal(v, sub) {
   const C = X.MAN.conflicts.length, PR = priceReport(), PN = PR.problems.length;
   sub = ["reconcile", "trades", "rules", "prices"].includes(sub) ? sub : (C ? "reconcile" : PN ? "prices" : "trades");
-  const warn = PN && sub !== "prices" ? `<button class="banner warn" data-go="journal/prices">${svg("alert")}<span>股價資料有問題: ${PR.problems.slice(0, 4).map(r => r.sym).join("、")}${PN > 4 ? " 等" : ""}${PR.problems.some(r => r.latestMissing) ? ` 沒有 ${md(PR.last)} 的收盤價` : " 缺少部分交易日的股價"},點這裡看詳情</span></button>` : "";
+  const warn = PN && sub !== "prices" ? `<button class="banner warn" data-go="journal/prices">${svg("alert")}<span>${L(`股價資料有問題: ${PR.problems.slice(0, 4).map(r => r.sym).join("、")}${PN > 4 ? " 等" : ""}${PR.problems.some(r => r.latestMissing) ? ` 沒有 ${md(PR.last)} 的收盤價` : " 缺少部分交易日的股價"},點這裡看詳情`, `Price data issue: ${PR.problems.slice(0, 4).map(r => r.sym).join(", ")}${PN > 4 ? " and others" : ""} ${PR.problems.some(r => r.latestMissing) ? `${PR.problems.slice(0, 4).length > 1 ? "are" : "is"} missing the ${md(PR.last)} close` : `${PR.problems.slice(0, 4).length > 1 ? "have" : "has"} missing prices on some trading days`}. Tap for details.`)}</span></button>` : "";
   v.innerHTML = `${warn}<div class="seg" role="tablist">${[["trades", "交易復盤"], ["reconcile", "對帳" + (C ? ` (${C})` : "")], ["rules", "原則"], ["prices", "股價" + (PN ? ` (${PN})` : "")]].map(([k, n]) => `<button role="tab" class="${sub === k ? "on" : ""}" data-go="journal/${k}">${n}</button>`).join("")}</div><div id="jsub"></div>`;
   ({ trades: jTrades, reconcile: jReconcile, rules: jRules, prices: jPrices })[sub]($("#jsub"), PR);
 }
@@ -754,7 +758,7 @@ function jPrices(v, PR) {
   const bad = PR.problems, allMissing = [...new Set(bad.flatMap(r => r.missing))].sort();
   const stamp = fetched ? new Date(fetched).toLocaleString(locale(), { hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
   const head = bad.length
-    ? `<div class="card">${CH("alert", `${bad.length} 檔股價資料有問題`, "terra")}<p style="margin:0 0 10px;color:var(--neg);font-weight:600">${bad.some(r => r.latestMissing) ? `最新交易日 ${PR.last} 沒有抓到 ${bad.filter(r => r.latestMissing).map(r => r.sym).join("、")} 的收盤價。` : "歷史資料裡有交易日沒有價格。"}</p>
+    ? `<div class="card">${CH("alert", `${bad.length} 檔股價資料有問題`, "terra")}<p style="margin:0 0 10px;color:var(--neg);font-weight:600">${bad.some(r => r.latestMissing) ? L(`最新交易日 ${PR.last} 沒有抓到 ${bad.filter(r => r.latestMissing).map(r => r.sym).join("、")} 的收盤價。`, `No closing price was found for ${bad.filter(r => r.latestMissing).map(r => r.sym).join(", ")} on the latest trading day, ${PR.last}.`) : "歷史資料裡有交易日沒有價格。"}</p>
         <p class="sub" style="margin-top:0">已排除週末與美股休市日 (含耶穌受難日)。這些日子理論上都該有收盤價, 沒抓到會讓報酬與損益不準。先按「重新抓取」; 還是缺的話, 通常是股價來源暫時沒資料或股價中繼 (Cloudflare Worker) 有問題。</p>
         <button class="btn" id="prefetch">${svg("refresh")}重新抓取股價</button></div>`
     : `<div class="card">${CH("chart", "股價資料完整", "sage")}<p style="margin:0 0 6px;color:var(--ink)">已檢查到 ${PR.last} (最近一個該有收盤價的美股交易日), 沒有缺漏。</p>
@@ -823,10 +827,10 @@ function jReconcile(v) {
   ${C.length ? `<div class="sec">需要你決定 · ${C.length} 筆</div><p class="sub" style="margin:0 4px 10px">新月報涵蓋了你手動記的日期,但對不上。黃色是不一樣的地方。選定的會被採用,另一個被覆蓋;之後可以改回。</p>
     ${C.map(c => `<div class="cmp" data-cid="${esc(c.id)}"><div class="cmp-h">${typeTag(c.manual.type)}<span>${esc(c.manual.sym || "")} ${c.manual.date}</span>${c.note ? `<small data-notr>「${esc(c.note)}」</small>` : ""}<small>${c.kind === "diff" ? "不一樣:" + c.fields.map(f => FIELD_ZH[f]).join("、") : "月報裡沒有這筆"}</small></div>
       ${sideHTML("你手動輸入的", c.manual, c.fields, c.statement)}${sideHTML(c.kind === "diff" ? "月報 · " + c.stmt : "月報", c.statement, c.fields, c.manual)}
-      <div class="btns" style="margin-top:4px"><button class="btn ghost" data-res="manual">${c.kind === "diff" ? "用我的" : "保留 (月報漏列)"}</button><button class="btn" data-res="statement">${c.kind === "diff" ? "用月報 (建議)" : "刪除我的"}</button></div></div>`).join("")}` : ""}
+      <div class="btns" style="margin-top:4px"><button class="btn ghost" data-res="manual">${c.kind === "diff" ? "用我的" : L("保留 (月報漏列)", "Keep mine")}</button><button class="btn" data-res="statement">${c.kind === "diff" ? L("用月報 (建議)", "Use statement") : "刪除我的"}</button></div></div>`).join("")}` : ""}
   ${U.length ? `<div class="card">${CH("info", "月報有、你沒記的", "gold")}<p class="sub">這些月份你有手動記帳,但這幾筆只出現在月報。月報本來就會計入,不用做任何事。</p>
     <div class="list">${U.map(u => `<div class="li">${row(u.statement)}</div>`).join("")}</div><button class="btn ghost sm" id="ack" style="margin-top:8px">知道了</button></div>` : ""}
-  <div class="card">${CH("calendar", "待月報確認", "gold")}<p class="sub">晚於最新月報 (${X.D.last_statement_end}) 的手動紀錄,已計入持倉與現金。下一份月報上傳後會逐筆比對。</p>
+  <div class="card">${CH("calendar", "待月報確認", "gold")}<p class="sub">${L(`晚於最新月報 (${X.D.last_statement_end}) 的手動紀錄,已計入持倉與現金。下一份月報上傳後會逐筆比對。`, `Manual entries dated after the latest statement (${X.D.last_statement_end}) are included in holdings and cash. They will be matched one by one once the next statement is uploaded.`)}</p>
     ${P2.length ? `<div class="list">${P2.map(p => `<div class="li">${row(p.manual)}<span class="r" style="display:flex;gap:6px"><button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:var(--sunk)" data-ed="${esc(p.id)}" aria-label="修改">${svg("pen")}</button><button class="iconbtn" style="width:36px;height:36px;box-shadow:none;background:var(--sunk)" data-del="${esc(p.id)}" aria-label="刪除">${svg("trash")}</button></span></div>`).join("")}</div>` : `<p class="sub" style="margin:0">目前沒有。</p>`}</div>
   ${done.length ? `<div class="card"><details class="more"><summary>已核對紀錄 · ${done.length} 筆</summary><div class="list">${done.map(d => `<div class="li">${row(d.manual)}<span class="r"><small>${d.st === "matched" ? '<span class="ok">✓ 一致</span>' : d.choice === "manual" ? (d.statement ? "用我的" : "保留") : "用月報"}</small>${d.st === "resolved" ? `<button class="btn ghost sm" data-un="${esc(d.id)}" style="margin-top:4px;padding:4px 10px;min-height:28px">改回</button>` : ""}</span></div>`).join("")}</div></details></div>` : ""}`;
   $("#addman").onclick = () => manualSheet();
@@ -1037,7 +1041,7 @@ async function viewSettings(v) {
   const lb = meta.lastBackup, ago = lb ? Math.floor((Date.now() - Date.parse(lb.at)) / 864e5) : null;
   v.innerHTML = `<div class="sec">資料與備份</div>
   <div class="card"><div class="ch">${ic("shield", "sage")}<h2>這支手機上的資料</h2></div>
-    <div class="kv2"><span>月報</span><span>${stmts.length} 份${stmts.length ? ` (${stmts[stmts.length - 1].start} ~ ${stmts[0].end})` : ""}</span></div>
+    <div class="kv2"><span>月報</span><span>${L(`${stmts.length} 份${stmts.length ? ` (${stmts[stmts.length - 1].start} ~ ${stmts[0].end})` : ""}`, `${stmts.length} ${stmts.length === 1 ? "statement" : "statements"}${stmts.length ? `<br><small style="font-weight:500;color:var(--muted)">${stmts[stmts.length - 1].start} – ${stmts[0].end}</small>` : ""}`)}</span></div>
     <div class="kv2"><span>手動紀錄</span><span>${d.book.entries.length} 筆</span></div>
     <div class="kv2"><span>筆記 / 標籤</span><span>${notesN} / ${Object.values(J.tags).filter(Boolean).length}</span></div>
     <div class="kv2"><span>股價更新於</span><span>${meta.priceFetchedAt ? esc(new Date(meta.priceFetchedAt).toLocaleString(locale(), { hour12: false })) : "—"}</span></div>
@@ -1063,7 +1067,7 @@ async function viewSettings(v) {
     ${(meta.priceWarnings || []).map(w => `<div class="banner warn">${svg("alert")}<span>${esc(w)}</span></div>`).join("")}
     <button class="btn ghost" id="refresh">${svg("refresh")}立即更新股價</button></div>
   <div class="sec">其他</div>
-  <div class="card"><button class="btn ghost" id="impj" style="margin-bottom:10px">${svg("doc")}匯入電腦版筆記 (journal.json)</button>
+  <div class="card"><button class="btn ghost" id="impj" style="margin-bottom:10px">${svg("doc")}${L("匯入電腦版筆記 (journal.json)", "Import desktop notes")}</button>
     <details class="more"><summary>計算方式</summary><ul class="ins">
       <li><b>資料</b>: 買賣、電匯、股息、利息、預扣稅取自月報;股價為 Yahoo Finance 每日收盤價,股票分割自動調整。</li>
       <li><b>最新月報之後</b>的交易來自你的手動紀錄;月報出來後以月報為準,除非你在對帳時選擇保留自己的版本。</li>

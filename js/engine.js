@@ -190,10 +190,12 @@ export function compute({ statements, book, prices, today, generated, priceWarni
   const byday = new Map();
   for (const e of ev) { const i = dayIdx(e.date); if (!byday.has(i)) byday.set(i, []); byday.get(i).push(e) }
   const curSh = {}; for (const sy of syms) curSh[sy] = 0;
-  let curCash = 0;
+  let curCash = 0; const cashLedger = [];
   for (let i = 0; i < n; i++) {
     for (const e of byday.get(i) || []) {
+      const before = curCash;
       curCash += e.cash;
+      cashLedger.push({ date: e.date, type: e.type, sym: e.sym || null, qty: e.qty ?? null, delta: e.cash, before, after: curCash, src: e.src || "stmt" });
       if (e.type === "buy") curSh[e.sym] += e.qty;
       else if (e.type === "sell") curSh[e.sym] -= e.qty;
       else if (e.type === "wire" || e.type === "withdraw") flow[i] += e.cash;
@@ -319,7 +321,7 @@ export function compute({ statements, book, prices, today, generated, priceWarni
   return {
     generated: generated || "", last_statement_end: lastStmtEnd, last_price_date: dates[n - 1], first_date: dates[0],
     span_days: spanDays, benches: Object.keys(BENCH), bench_names: BENCH, dates,
-    value, invested, invested_twd: investedTwd, cash, twr, equity_twr: eq, bench_idx: bidx, mirror, dd: ddSeries,
+    value, invested, invested_twd: investedTwd, cash, cash_ledger: cashLedger, twr, equity_twr: eq, bench_idx: bidx, mirror, dd: ddSeries,
     mv, symbols: syms, fx: fx[n - 1], fx_series: fx,
     metrics, holdings, monthly, yearly, wires, trades, income: incomeList, income_total: incTot, recon, warnings,
     statement_count: stmts.length, manual: manRep,

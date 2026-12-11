@@ -177,6 +177,9 @@ export const PHRASES = [
   ["配置試算", "Rebalance"], ["持有未滿 120 天", "held under 120 days"], ["買後至今贏 VOO", "Beat VOO since buying"], ["近 60 日區間,越高越像追高", "60-day range position (high = chasing)"],
   ["月報有、你沒記的", "Only in the statement"], ["買後 90 天贏 VOO", "Beat VOO after 90 days"], ["筆已滿 90 天", " trades are 90+ days old"], ["已滿 90 天", "are 90+ days old"], ["考慮買賣時點", "reflects trade timing"],
   ["天前首次買進", " days since first buy"], ["Same deposits, invested in the index", "Deposits invested in the index"], ["同樣的錢改買指數", "Deposits invested in the index"],
+  // ---------- 現金水位 ----------
+  ["現金水位", "Cash balance"], ["期初", "Start"], ["期末", "End"], ["變化", "Change"], ["區間最低", "Range low"], ["最高", "high"], ["現金流水", "Cash activity"], ["電匯入金", "Wire deposit"], ["出金", "Withdrawal"], ["這段期間沒有現金異動", "No cash activity in this range."],
+  ["顯示全部異動", "Show all activity"], ["只看最近 12 筆", "Show latest 12 only"],
 ];
 // 英文版正式名稱 (圖表上的指數名稱)
 export const BENCH_EN = { VOO: "S&P 500 (VOO)", "BRK-B": "Berkshire (BRK-B)", QQQ: "Nasdaq-100 (QQQ)", "0050.TW": "Taiwan 50 (0050)" };

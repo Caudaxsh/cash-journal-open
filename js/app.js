@@ -157,7 +157,7 @@ const pl = (v, text) => `<span class="${v >= 0 ? "up" : "dn"}">${v >= 0 ? "▲" 
 const plain = v => v == null ? "—" : (v * 100).toFixed(1) + "%";
 const num = (v, dp = 4) => v == null ? "—" : (+(+v).toFixed(dp)).toLocaleString("en-US", { maximumFractionDigits: dp });
 const pctAxis = v => v === 0 ? "0%" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(Math.abs(v) < 10 && v % 1 ? 1 : 0) + "%";
-const moneyAxis = v => mk() ? "" : set().cur === "TWD" ? (Math.abs(v * S.D.fx) >= 1e6 ? (v * S.D.fx / 1e6).toFixed(1) + "M" : Math.round(v * S.D.fx / 1e3) + "k") : (Math.abs(v) >= 1e3 ? "$" + (v / 1e3).toFixed(v % 1000 ? 1 : 0) + "k" : "$" + Math.round(v));
+const moneyAxis = v => mk() ? "" : set().cur === "TWD" ? (Math.abs(v * S.D.fx) >= 1e6 ? (v * S.D.fx / 1e6).toFixed(1) + "M" : Math.round(v * S.D.fx / 1e3) + "k") : (Math.abs(v) >= 1e3 ? (v < 0 ? "-" : "") + "$" + (Math.abs(v) / 1e3).toFixed(v % 1000 ? 1 : 0) + "k" : (v < 0 ? "-" : "") + "$" + Math.abs(Math.round(v)));
 const shortDate = d => d ? (+d.slice(5, 7)) + "/" + (+d.slice(8, 10)) : "—";
 
 const BCOL = { VOO: "var(--c-spy)", "BRK-B": "var(--c-brk)", QQQ: "var(--c-qqq)", "0050.TW": "var(--c-0050)" };
@@ -421,7 +421,7 @@ function viewHome(v) {
   <div class="grid2" style="margin-bottom:14px">
     <div class="stat"><small>累計入金</small><b>${money(INV)}</b><span>${D.wires.length} 筆電匯</span></div>
     <div class="stat"><small>年化報酬 XIRR</small><b>${me.xirr == null ? "—" : pct(me.xirr, 1)}</b><span>VOO ${M.VOO.xirr == null ? "—" : pct(M.VOO.xirr, 1)}</span></div>
-    <div class="stat"><small>現金</small><b>${money(cashV)}</b><span>占 ${(cashV / VAL * 100).toFixed(0)}%</span></div>
+    <div class="stat" data-go="holdings/cash" role="button" style="cursor:pointer"><small>現金</small><b>${money(cashV)}</b><span>占 ${(cashV / VAL * 100).toFixed(0)}%</span></div>
     <div class="stat"><small>最大回檔</small><b>${pct(me.mdd, 1)}</b><span>標普 ${pct(M.VOO.mdd, 1)}</span></div></div>
   <div class="card">${CH("pie", "持倉比例", "sage")}
     <div class="allochead"><div class="seg sm" id="allocmode"><button data-m="cost">本金成本</button><button data-m="mv">市價</button></div>
@@ -490,12 +490,38 @@ function viewHoldings(v) {
     <div class="list">${active.map(holdRow).join("")}
       <div class="li"><span class="badge" style="background:var(--c-cash);color:var(--ink2)">$</span><span class="main"><span class="t">現金</span><span class="s">${(cashV / VAL * 100).toFixed(1)}%</span></span><span class="r"><b>${money(cashV)}</b></span></div></div></div>
   ${sold.length ? `<div class="card">${CH("flag", "已出清", "gold")}<div class="list">${sold.map(h => `<button class="li" data-stock="${esc(h.sym)}">${badge(h.sym)}<span class="main"><span class="t">${esc(h.sym)}</span><span class="s">已實現 ${money(h.realized)} · 股息 ${money(h.div_net)}</span></span><span class="r"><b>${pl(h.total_pl, money(Math.abs(h.total_pl)))}</b></span>${svg("chev", 'class="chev"')}</button>`).join("")}</div></div>` : ""}
+  ${cashCard()}
   <div class="card">${CH("activity", "持倉組成變化", "slate")}${rangeChips()}<div id="hstack"></div></div>`;
   $("#plan").onclick = planSheet;
+  drawCash();
   const i0 = rangeStart();
   const ser = [...active, ...sold].map(h => ({ key: h.sym, name: h.sym, color: HC[h.sym], vals: D.mv[h.sym].slice(i0) }));
   ser.push({ key: "CASH", name: "現金", color: "var(--c-cash)", vals: D.cash.slice(i0) });
   lineChart($("#hstack"), { id: "hstack", title: "持倉組成變化", dates: D.dates.slice(i0), stack: true, series: ser, yFmt: moneyAxis, tipFmt: v => money(v), height: 210 });
+}
+// ------------------------------------------------------------------ 現金水位
+function cashRange() {
+  const { D } = X, i0 = rangeStart(), c0 = i0 > 0 ? D.cash[i0] : 0, c1 = D.cash[X.last], seg = D.cash.slice(i0);
+  const led = D.cash_ledger.filter(e => i0 === 0 || e.date > D.dates[i0]).slice().reverse();
+  return { i0, c0, c1, d: c1 - c0, lo: Math.min(...seg, c0), hi: Math.max(...seg, c0), led };
+}
+function cashCard() {
+  const R = cashRange(), sg = v => (v >= 0 ? "+" : "−") + money(Math.abs(v)), cls = v => v >= 0 ? "up" : "dn";
+  const label = e => e.type === "buy" ? `買進 ${e.sym} ${num(e.qty)} 股` : e.type === "sell" ? `賣出 ${e.sym} ${num(e.qty)} 股` : e.type === "div" ? `${e.sym} 股息` : e.type === "int" ? "利息" : e.type === "wire" ? "電匯入金" : "出金";
+  const shown = S.ui.allCash ? R.led : R.led.slice(0, 12);
+  return `<div class="card" id="cashcard">${CH("coins", "現金水位", "gold")}
+    <div class="cashhead"><div><small>期初</small><b>${money(R.c0)}</b></div><span class="arrow" aria-hidden="true">→</span><div><small>期末</small><b>${money(R.c1)}</b></div><div class="${cls(R.d)}"><small>變化</small><b>${sg(R.d)}</b></div></div>
+    ${rangeChips()}<div id="cashchart"></div>
+    <p class="sub" style="margin:4px 0 8px">區間最低 ${money(R.lo)} · 最高 ${money(R.hi)}</p>
+    <div class="sec" style="margin-top:6px">現金流水</div>
+    <div class="list">${shown.length ? shown.map(e => `<div class="li"><span class="main"><span class="t"><span>${e.date}</span>${e.src === "manual" ? '<span class="tag man">手動</span>' : ""}</span><span class="s">${label(e)}</span></span><span class="r"><b class="${cls(e.delta)}">${sg(e.delta)}</b><small style="color:var(--muted)">${money(e.before)} → ${money(e.after)}</small></span></div>`).join("") : '<p class="sub">這段期間沒有現金異動</p>'}</div>
+    ${R.led.length > 12 ? `<button class="btn ghost sm" id="morecash" style="margin-top:8px">${S.ui.allCash ? "只看最近 12 筆" : "顯示全部異動"}</button>` : ""}</div>`;
+}
+function drawCash() {
+  const { D } = X, R = cashRange(), host = $("#cashchart"); if (!host) return;
+  lineChart(host, { id: "cash", title: "現金水位", dates: D.dates.slice(R.i0), yFmt: moneyAxis, tipFmt: v => money(v), height: 150,
+    series: [{ key: "cash", name: "現金", color: "var(--c-brk)", vals: D.cash.slice(R.i0), width: 2, area: true }] });
+  const m = $("#morecash"); if (m) m.onclick = () => { S.ui.allCash = !S.ui.allCash; render() };  if (/\/cash$/.test(location.hash) && !S.ui.cashSeen) { S.ui.cashSeen = true; setTimeout(() => $("#cashcard")?.scrollIntoView({ block: "start" }), 60) } else if (!/\/cash$/.test(location.hash)) S.ui.cashSeen = false;
 }
 function planSheet() {
   const { active, VAL, D, INV } = X, cashV = D.cash[X.last], J = S.data.journal;

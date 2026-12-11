@@ -1,7 +1,7 @@
 {
   "name": "Cash's Investment Journal",
-  "short_name": "投資日誌",
-  "lang": "zh-Hant",
+  "short_name": "Journal",
+  "lang": "en",
   "start_url": "./#/home",
   "scope": "./",
   "display": "standalone",

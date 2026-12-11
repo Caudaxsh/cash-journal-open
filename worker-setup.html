@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-Hant" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>股價中繼設定</title>
+<title>Price relay setup</title>
 <style>
 :root{--bg:#F6F4EE;--card:#FFFDF8;--ink:#1F1B16;--muted:#6E675C;--line:#E6E0D4;--accent:#A9583A;--ok:#3F7A3A;--bad:#B23A2B}
 *{box-sizing:border-box}
@@ -95,5 +95,6 @@ $("#test").onclick = async () => {
   $("#res").textContent = out.join("\n"); $("#res").className = "res " + (okAll ? "ok" : "bad");
 };
 </script>
+<script type="module">import { startI18n } from "./js/i18n.js"; startI18n();</script>
 </body>
 </html>

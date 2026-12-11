@@ -7,6 +7,8 @@ import { pdfToLines, parseStatement } from "./parser.js";
 import { validate, TYPE_ZH } from "./manual.js";
 import * as backup from "./backup.js";
 import { lineChart, barChart, donut, donutPick, spark, setChartStyle } from "./charts.js";
+import { startI18n, getLang, setLang, locale } from "./i18n.js";
+startI18n();   // 英文模式 (預設): 把畫面上的中文換成英文
 
 const APP_VERSION = "1.0.0";
 const S = { data: null, D: null, error: null, ui: { allTrades: false, allMonths: false, edit: null, tryBrowser: false } };
@@ -750,7 +752,7 @@ function viewJournal(v, sub) {
 function jPrices(v, PR) {
   const J = S.data.journal, fetched = S.data.meta.priceFetchedAt;
   const bad = PR.problems, allMissing = [...new Set(bad.flatMap(r => r.missing))].sort();
-  const stamp = fetched ? new Date(fetched).toLocaleString("zh-TW", { hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+  const stamp = fetched ? new Date(fetched).toLocaleString(locale(), { hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
   const head = bad.length
     ? `<div class="card">${CH("alert", `${bad.length} 檔股價資料有問題`, "terra")}<p style="margin:0 0 10px;color:var(--neg);font-weight:600">${bad.some(r => r.latestMissing) ? `最新交易日 ${PR.last} 沒有抓到 ${bad.filter(r => r.latestMissing).map(r => r.sym).join("、")} 的收盤價。` : "歷史資料裡有交易日沒有價格。"}</p>
         <p class="sub" style="margin-top:0">已排除週末與美股休市日 (含耶穌受難日)。這些日子理論上都該有收盤價, 沒抓到會讓報酬與損益不準。先按「重新抓取」; 還是缺的話, 通常是股價來源暫時沒資料或股價中繼 (Cloudflare Worker) 有問題。</p>
@@ -819,7 +821,7 @@ function jReconcile(v) {
   const row = m => `<span class="main"><span class="t">${typeTag(m.type)}<span>${esc(m.sym || "")} ${m.date}</span></span><span class="s">${m.qty != null ? num(m.qty) + " 股 @ " + usd(m.price) + " · " : ""}${usd(m.amount)}${m.wh ? " · 稅 " + usd(m.wh) : ""}</span></span>`;
   v.innerHTML = `<button class="btn line" id="addman" style="margin-bottom:14px">${svg("pen")}手動記一筆</button>
   ${C.length ? `<div class="sec">需要你決定 · ${C.length} 筆</div><p class="sub" style="margin:0 4px 10px">新月報涵蓋了你手動記的日期,但對不上。黃色是不一樣的地方。選定的會被採用,另一個被覆蓋;之後可以改回。</p>
-    ${C.map(c => `<div class="cmp" data-cid="${esc(c.id)}"><div class="cmp-h">${typeTag(c.manual.type)}<span>${esc(c.manual.sym || "")} ${c.manual.date}</span>${c.note ? `<small>「${esc(c.note)}」</small>` : ""}<small>${c.kind === "diff" ? "不一樣:" + c.fields.map(f => FIELD_ZH[f]).join("、") : "月報裡沒有這筆"}</small></div>
+    ${C.map(c => `<div class="cmp" data-cid="${esc(c.id)}"><div class="cmp-h">${typeTag(c.manual.type)}<span>${esc(c.manual.sym || "")} ${c.manual.date}</span>${c.note ? `<small data-notr>「${esc(c.note)}」</small>` : ""}<small>${c.kind === "diff" ? "不一樣:" + c.fields.map(f => FIELD_ZH[f]).join("、") : "月報裡沒有這筆"}</small></div>
       ${sideHTML("你手動輸入的", c.manual, c.fields, c.statement)}${sideHTML(c.kind === "diff" ? "月報 · " + c.stmt : "月報", c.statement, c.fields, c.manual)}
       <div class="btns" style="margin-top:4px"><button class="btn ghost" data-res="manual">${c.kind === "diff" ? "用我的" : "保留 (月報漏列)"}</button><button class="btn" data-res="statement">${c.kind === "diff" ? "用月報 (建議)" : "刪除我的"}</button></div></div>`).join("")}` : ""}
   ${U.length ? `<div class="card">${CH("info", "月報有、你沒記的", "gold")}<p class="sub">這些月份你有手動記帳,但這幾筆只出現在月報。月報本來就會計入,不用做任何事。</p>
@@ -955,7 +957,7 @@ function manualSheet(edit) {
 function backupPayload() {
   const d = S.data, st = d.settings;
   return { app: "cash-journal", v: 1, created: new Date().toISOString(), statements: d.statements, book: d.book, journal: d.journal, logos: d.logos,
-    settings: { cur: st.cur, mask: st.mask, ud: st.ud, theme: st.theme, worker: st.worker, range: st.range, incCash: st.incCash } };
+    settings: { cur: st.cur, mask: st.mask, ud: st.ud, theme: st.theme, worker: st.worker, range: st.range, incCash: st.incCash, lang: st.lang } };
 }
 function backupSheet() {
   const meta = S.data.meta, first = !meta.passVerifier;
@@ -1038,7 +1040,7 @@ async function viewSettings(v) {
     <div class="kv2"><span>月報</span><span>${stmts.length} 份${stmts.length ? ` (${stmts[stmts.length - 1].start} ~ ${stmts[0].end})` : ""}</span></div>
     <div class="kv2"><span>手動紀錄</span><span>${d.book.entries.length} 筆</span></div>
     <div class="kv2"><span>筆記 / 標籤</span><span>${notesN} / ${Object.values(J.tags).filter(Boolean).length}</span></div>
-    <div class="kv2"><span>股價更新於</span><span>${meta.priceFetchedAt ? esc(new Date(meta.priceFetchedAt).toLocaleString("zh-TW", { hour12: false })) : "—"}</span></div>
+    <div class="kv2"><span>股價更新於</span><span>${meta.priceFetchedAt ? esc(new Date(meta.priceFetchedAt).toLocaleString(locale(), { hour12: false })) : "—"}</span></div>
     <div class="kv2"><span>儲存用量</span><span id="usage">…</span></div>
     <div class="kv2"><span>持久儲存</span><span id="persist">…</span></div>
     <div class="kv2"><span>上次備份</span><span>${lb ? `${ago} 天前 · ${esc(lb.name)}` : "還沒有"}</span></div>
@@ -1049,6 +1051,7 @@ async function viewSettings(v) {
   <div class="card"><label class="field"><span>幣別</span>${seg("cur", [["USD", "美元"], ["TWD", "台幣"]])}</label>
     <label class="field"><span>金額</span>${seg("mask", [["0", "顯示"], ["1", "隱藏"]])}</label>
     <label class="field"><span>漲跌顏色</span>${seg("ud", [["us", "綠漲紅跌"], ["tw", "紅漲綠跌"]])}</label>
+    <label class="field"><span>語言 / Language</span>${(st.lang = getLang(), seg("lang", [["en", "English"], ["zh", "中文"]]))}</label>
     <label class="field"><span>外觀</span>${seg("theme", [["auto", "自動"], ["light", "淺色"], ["dark", "深色"]])}</label>
     <label class="field"><span>圖表風格</span>${seg("chart", [["ink", "水墨"], ["tech", "科技"], ["plain", "簡約"]])}<small>雙擊任何圖表,或按圖表右上角的按鈕,可以全螢幕橫向查看。</small></label>
     <label class="field" style="margin:0"><span>公司標誌</span>${seg("logos", [["1", "自動抓取"], ["0", "只用字母"]])}<small>自動抓取會向第三方圖片服務查詢股票代號 (不含金額與股數)。抓不到的會用字母代替,也可以在個股頁點標誌自己選圖。</small></label></div>
@@ -1074,7 +1077,7 @@ async function viewSettings(v) {
     u.textContent = i.usage != null ? (i.usage / 1048576).toFixed(1) + " MB" : "—";
     p.innerHTML = i.persisted === true ? '<span class="ok">已取得</span>' : i.persisted === false ? "未取得 (iOS 決定)" : "—";
   });
-  $$("[data-set]", v).forEach(g => $$("button", g).forEach(b => b.onclick = async () => { st[g.dataset.set] = b.dataset.v; await save("settings"); applyTheme(); render() }));
+  $$("[data-set]", v).forEach(g => $$("button", g).forEach(b => b.onclick = async () => { st[g.dataset.set] = b.dataset.v; if (g.dataset.set === "lang") { setLang(b.dataset.v); await save("settings"); location.reload(); return } await save("settings"); applyTheme(); render() }));
   $("#bk").onclick = () => S.D || Object.keys(d.statements).length ? backupSheet() : toast("還沒有資料可以備份");
   $("#rs").onclick = restoreSheet;
   $("#addpdf").onclick = pickPDFs;
@@ -1092,7 +1095,7 @@ async function viewSettings(v) {
   };
   $("#wipe").onclick = async () => {
     const ans = prompt("這會刪除這支手機上所有月報、手動紀錄、筆記。輸入「刪除」確認:");
-    if (ans !== "刪除") return;
+    if (!["刪除", "DELETE"].includes((ans || "").trim().toUpperCase())) return;
     await store.clearAll(); LOGO_OK.clear(); S.data = await store.loadAll(); S.D = null; derive(); go("home"); render(); toast("已清除");
   };
 }

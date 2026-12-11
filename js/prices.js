@@ -1,3 +1,4 @@
+import { locale } from "./i18n.js";
 // 每日收盤價: 優先讀網站上由 GitHub 每天自動更新的 data/prices.json; 清單沒有的代號才透過 Cloudflare Worker 向 Yahoo 查詢 (手機瀏覽器不能直接連 Yahoo)。
 // 每次都抓完整區間, 不做增量: Yahoo 的「還原收盤價」在每次配息後會整段重新調整, 只補新日期會讓前後基準不一致。
 // 資料量很小 (十幾檔 x 一年多), Worker 端也有 6 小時快取。
@@ -74,7 +75,7 @@ export async function ensurePrices({ workerUrl, needs, cache, fetchedAt, fetched
   try { res = await fetchDaily(workerUrl, needs.symbols, needs.from, { need }) }
   catch (e) {
     if (missing.length) throw new Error(`抓不到股價 (${e.message}), 而且 ${missing.join(", ")} 沒有舊資料可用`);
-    return { prices: cache, warnings: [`股價更新失敗 (${e.message}), 使用 ${fetchedAt ? new Date(fetchedAt).toLocaleString("zh-TW", { hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "上次"} 的資料`], fetched: false, failed: true };
+    return { prices: cache, warnings: [`股價更新失敗 (${e.message}), 使用 ${fetchedAt ? new Date(fetchedAt).toLocaleString(locale(), { hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "上次"} 的資料`], fetched: false, failed: true };
   }
   const merged = Object.assign({}, cache);
   for (const s of needs.symbols) {

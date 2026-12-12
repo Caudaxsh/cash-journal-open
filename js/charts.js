@@ -74,6 +74,9 @@ export function openFull({ title, draw, onClose }) {
     const barH = $1(".fs-bar", ov).offsetHeight;
     const h = Math.max(140, (portrait ? W : H) - Math.max(8, m.t) - Math.max(8, m.b) - barH - 6);
     body.innerHTML = ""; draw(body, h);
+    // 圖表上方的圖例列也佔高度: 超出 body 的部分 (會把底部的日期軸擠出畫面) 從圖的高度扣掉再畫一次
+    const c = body.firstElementChild, over = c ? c.offsetHeight - body.clientHeight : 0;
+    if (over > 0) { body.innerHTML = ""; draw(body, Math.max(120, h - over - 2)) }
   };
   const close = () => { if (closed) return; closed = true; ROT = 0; window.removeEventListener("resize", onResize); document.removeEventListener("keydown", onKey); ov.remove(); if (onClose) onClose() };
   let rt; const onResize = () => { clearTimeout(rt); rt = setTimeout(layout, 120) };
